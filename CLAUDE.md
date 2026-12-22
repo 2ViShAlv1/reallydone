@@ -5,9 +5,9 @@ is sent, it compares what the customer asked, what the agent claims, and what
 really changed in the system. Full plan: REALLYDONE_BUILD_GUIDE.md.
 
 ## Hard rules
-- NEVER run git commit, git push, git config or gh pr, in any form. Vishal is the
-  only committer. At the end of a task, list the changed files and suggest commit
-  commands for him to run.
+- Commit and push after each phase, once tests and lint pass. Use the Git identity
+  already set on this PC (Vishal Verma) and add no attribution or co-author lines.
+  Never force-push, rewrite pushed history, or run git config or gh pr.
 - The LLM only extracts text into JSON. It never decides whether a task was done.
   All verdicts come from code in src/reallydone/matcher.py and gate.py.
 - Code in src/reallydone/ must never read labels: reward, info.task, gold actions
