@@ -154,6 +154,25 @@ def test_wrong_key_is_not_repeated(tmp_path):
     assert c.calls == 1
 
 
+def test_wrong_address_is_a_clear_error_and_not_repeated(tmp_path):
+    c = client(tmp_path, llm.send_http, base_url="not-an-address")
+    with pytest.raises(LLMError, match="Request not possible"):
+        ask(c)
+    assert c.calls == 1
+
+
+def test_reply_that_is_not_text_is_a_clear_error(tmp_path):
+    garbled = UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
+    with pytest.raises(LLMError, match="Request not possible"):
+        ask(client(tmp_path, FakeServer(garbled)))
+
+
+def test_cache_folder_that_cannot_be_used_is_a_clear_error(tmp_path):
+    (tmp_path / "cache").write_text("a file, not a folder", "utf-8")
+    with pytest.raises(LLMError, match="Cannot save"):
+        ask(client(tmp_path, FakeServer(gemini_reply())))
+
+
 def test_hard_cap_on_calls(tmp_path):
     server = FakeServer((429, {}, ""), (429, {}, ""), gemini_reply())
     with pytest.raises(LLMError, match="limit of 2"):

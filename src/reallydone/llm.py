@@ -107,16 +107,8 @@ class LLMClient:
             return cached
         build, read = PROVIDERS[self.settings.provider]
         answer = read(self.call(*build(self.settings, system, prompt, schema)))
-        content = {
-            "model": self.settings.model,
-            "prompt_version": prompt_version,
-            "answer": answer,
-        }
-        file.parent.mkdir(parents=True, exist_ok=True)
-        # Write next to the target first, so a stopped run never leaves half a file.
-        draft = file.with_suffix(".tmp")
-        draft.write_text(json.dumps(content, indent=2), "utf-8")
-        draft.replace(file)
+        model = self.settings.model
+        write_cache(file, {"model": model, "prompt_version": prompt_version, "answer": answer})
         return answer
 
     def cache_file(
@@ -140,6 +132,8 @@ class LLMClient:
                 status, reply_headers, text = self.send(url, headers, body)
             except (OSError, HTTPException) as error:  # timeouts are OSErrors too
                 problem = f"Connection problem: {type(error).__name__}"
+            except ValueError as error:  # a wrong LLM_BASE_URL, or a reply that is not text
+                raise LLMError(f"Request not possible: {type(error).__name__}") from error
             else:
                 if status == 200:
                     return parse_json(text)
@@ -160,6 +154,18 @@ def read_cache(file: Path) -> str | None:
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return answer if isinstance(answer, str) else None
+
+
+def write_cache(file: Path, content: dict[str, str]) -> None:
+    """Fail loudly: without saved answers, every new run would use up the call limit again."""
+    try:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        # Write next to the target first, so a stopped run never leaves half a file.
+        unfinished = file.with_suffix(".tmp")
+        unfinished.write_text(json.dumps(content, indent=2), "utf-8")
+        unfinished.replace(file)
+    except OSError as error:
+        raise LLMError(f"Cannot save the answer in {file.parent}") from error
 
 
 def seconds(retry_after: str | None) -> float:
