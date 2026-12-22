@@ -8,4 +8,5 @@ web/dist/
 data/raw/
 data/processed/
 data/labels/
+data/cache/
 .claude/settings.local.json
