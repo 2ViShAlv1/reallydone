@@ -1,0 +1,30 @@
+{
+  "source": "tau-bench historical_trajectories (simulated customers)",
+  "chats": 1980,
+  "chats_with_a_change": 1500,
+  "chats_with_unreadable_record": 0,
+  "facts": 7494,
+  "facts_by_evidence": {
+    "call_and_payment": 147,
+    "record": 7287,
+    "text": 60
+  },
+  "changes_by_action": {
+    "book_flight": 91,
+    "cancel_flight": 188,
+    "cancel_order": 287,
+    "change_cabin": 147,
+    "change_flights": 93,
+    "change_passengers": 24,
+    "exchange_items": 340,
+    "modify_order_address": 202,
+    "modify_order_items": 405,
+    "modify_order_payment": 13,
+    "modify_user_address": 107,
+    "return_items": 438,
+    "send_certificate": 30,
+    "update_baggage": 59
+  },
+  "later_lookups_checked": 18,
+  "later_lookups_that_disagree": 0
+}

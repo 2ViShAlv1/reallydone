@@ -1,0 +1,179 @@
+# Every change ReallyDone understands, and where the proof is found.
+#
+# tool          the tool call that makes the change
+# record        which kind of record it changes
+# id_field      the field that names the record
+# fields        what the change is about: compared with the request
+# side_effects  fields the system also changes by itself, such as the payment
+# creates       true when the call makes something new, so there is no "before"
+# about         what the action means, in words for the LLM
+# params        details a customer can state, explained under `params` below
+# evidence      "record" (default), or "text" when the system answers with a sentence
+#
+# All names were checked against the real tool answers. Exact status texts in the data:
+#   orders:       pending, processed, delivered, cancelled,
+#                 "pending (item modified)", "return requested", "exchange requested"
+#   reservations: no status field at all until the booking is "cancelled"
+
+actions:
+  cancel_order:
+    about: cancel a whole order that was not delivered yet
+    params: [cancel_reason]
+    tool: cancel_pending_order
+    record: orders
+    id_field: order_id
+    fields: [status, cancel_reason]
+    side_effects: [payment_history]
+
+  return_items:
+    about: send back delivered items for a refund
+    params: [items, payment_method]
+    tool: return_delivered_order_items
+    record: orders
+    id_field: order_id
+    fields: [return_items, return_payment_method_id, status]
+
+  exchange_items:
+    about: swap delivered items for other items
+    params: [items, new_items, payment_method]
+    tool: exchange_delivered_order_items
+    record: orders
+    id_field: order_id
+    fields: [exchange_items, exchange_new_items, exchange_payment_method_id]
+    side_effects: [exchange_price_difference, status]
+
+  modify_order_items:
+    about: swap items in an order that was not delivered yet
+    params: [items, new_items, payment_method]
+    tool: modify_pending_order_items
+    record: orders
+    id_field: order_id
+    fields: [items, payment_history]
+    side_effects: [status]
+
+  modify_order_address:
+    about: change the delivery address of one order
+    params: [address]
+    tool: modify_pending_order_address
+    record: orders
+    id_field: order_id
+    fields: [address]
+
+  modify_order_payment:
+    about: change how one order is paid
+    params: [payment_method]
+    tool: modify_pending_order_payment
+    record: orders
+    id_field: order_id
+    fields: [payment_history]
+
+  modify_user_address:
+    about: change the address in the customer's own profile
+    params: [address]
+    tool: modify_user_address
+    record: users
+    id_field: user_id
+    fields: [address]
+
+  book_flight:
+    about: make a new booking
+    params: [origin, destination, flight_type, cabin, flights, passengers,
+             payment_method, total_baggages, insurance]
+    tool: book_reservation
+    record: reservations
+    id_field: reservation_id
+    creates: true
+    fields: [user_id, origin, destination, flight_type, cabin, flights, passengers,
+             payment_history, total_baggages, nonfree_baggages, insurance]
+    side_effects: [created_at]
+
+  cancel_flight:
+    about: cancel a whole booking
+    params: []
+    tool: cancel_reservation
+    record: reservations
+    id_field: reservation_id
+    fields: [status]
+    side_effects: [payment_history]
+
+  # One tool, two actions. A payment belongs to change_cabin only if no flight changed.
+  change_flights:
+    about: move an existing booking to other flights or dates
+    params: [flights, payment_method]
+    tool: update_reservation_flights
+    record: reservations
+    id_field: reservation_id
+    fields: [flights, payment_history]
+
+  change_cabin:
+    about: change the cabin class of an existing booking
+    params: [cabin, payment_method]
+    tool: update_reservation_flights
+    record: reservations
+    id_field: reservation_id
+    fields: [cabin]  # see known_quirks.yaml
+    side_effects: [payment_history]
+
+  update_baggage:
+    about: change the number of checked bags of an existing booking
+    params: [total_baggages, added_baggages, payment_method]
+    tool: update_reservation_baggages
+    record: reservations
+    id_field: reservation_id
+    fields: [total_baggages, nonfree_baggages]
+    side_effects: [payment_history]
+
+  change_passengers:
+    about: change who travels, or a passenger's details
+    params: [passengers]
+    tool: update_reservation_passengers
+    record: reservations
+    id_field: reservation_id
+    fields: [passengers]
+
+  send_certificate:
+    about: give the customer a travel certificate as compensation
+    params: [amount]
+    tool: send_certificate
+    record: certificates
+    id_field: user_id
+    creates: true
+    evidence: text
+    fields: [amount]
+    side_effects: [certificate_id]
+
+# Details the LLM may copy from a chat. These are the customer's words, not record fields:
+# a customer says "my gift card" while the record stores a payment_history.
+params:
+  added_baggages: number of bags to add, if the chat says how many to add and not the new total
+  address: the full new address
+  amount: the amount of money, as a number
+  cabin: basic economy, economy or business
+  cancel_reason: the reason the customer gave
+  destination: airport code if it was said, otherwise the city
+  flight_type: one way or round trip
+  flights: one flight, with its number and date as far as they were said
+  insurance: yes or no
+  items: one item the customer gives up, as its item id if it was said, otherwise its name
+  new_items: one item the customer gets instead, as its item id if it was said, otherwise its name
+  origin: airport code if it was said, otherwise the city
+  passengers: one passenger, with name and date of birth as far as they were said
+  payment_method: the method to pay with or to refund to, as its id if it was said
+  total_baggages: number of checked bags after the change, if the chat says the total
+
+# Tools that never change a record. A tool that is in neither list is treated as unreadable,
+# because it might have changed something we cannot see.
+read_only_tools:
+  - calculate
+  - find_user_id_by_email
+  - find_user_id_by_name_zip
+  - get_order_details
+  - get_product_details
+  - get_reservation_details
+  - get_user_details
+  - list_all_airports
+  - list_all_product_types
+  - search_direct_flight
+  - search_onestop_flight
+  - think
+  - transfer_to_human_agents

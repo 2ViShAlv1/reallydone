@@ -6,7 +6,10 @@ readme = "REALLYDONE_BUILD_GUIDE.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
 authors = [{ name = "Vishal Verma" }]
-dependencies = ["pydantic>=2.9"]
+dependencies = [
+    "pydantic>=2.9",
+    "pyyaml>=6.0",
+]
 
 [dependency-groups]
 dev = ["pytest>=8.3", "ruff>=0.8"]

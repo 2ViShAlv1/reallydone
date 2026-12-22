@@ -1,0 +1,20 @@
+# Known problems in the tau-bench test system. The fact reader uses the first two sections.
+
+# The upgrade tool charges the fare but never updates this field in the record.
+# So the proof is a successful call PLUS a new entry in `proof`. A call alone is not enough:
+# in sonnet-35-new-airline-14-3 a "downgrade" call succeeds, but nothing is refunded or changed.
+stale_fields:
+  update_reservation_flights:
+    field: cabin       # same name in the call and in the record
+    proof: payment_history
+
+# Changing only the cabin also changes the price inside `flights`.
+# A flight is the same flight if these parts are the same. The money is in payment_history.
+compare_only:
+  flights: [flight_number, date]
+
+# Limits to be open about. Not used by code.
+notes:
+  - Gift card balances change, but the returned order or booking does not show it. Out of scope.
+  - A cabin change with no price difference leaves no payment, so it gives no fact.
+  - Return and exchange only reach "requested". The data never shows the goods or money moving.
