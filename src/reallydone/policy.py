@@ -38,6 +38,7 @@ class FactField(StrictModel):
 
 class Policy(StrictModel):
     rules: list[Rule]
+    use_risk_score: bool
     may_stay_unclear: list[str]
     refusal_words: list[str]
     wording: dict[str, Wording]

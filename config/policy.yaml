@@ -9,6 +9,11 @@ rules:
   - {when: nothing_claimed, then: SEND}  # may send: there is nothing to check
   - {when: all_done, then: SEND}  # may send: with a receipt
 
+# When true, a message that is only "unsure" goes out if its risk score is below the limit in
+# risk_model.json. It never helps a message with any other problem. Off, because we have no proof
+# that it helps: see results/risk.json.
+use_risk_score: false
+
 # Values that may stay unclear without stopping the message. The receipt names them.
 # Customers give a reason in their own words, while the system knows only two fixed texts.
 may_stay_unclear: [cancel_reason]
