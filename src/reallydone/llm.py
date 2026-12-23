@@ -1,7 +1,7 @@
 """LLM client: sends one prompt, returns the text of the answer. It knows nothing about chats.
 
-Works with Gemini and with any OpenAI-compatible server. Every answer is kept on disk, so
-asking the same question again makes no call. Any problem raises LLMError.
+Works with Gemini and with any OpenAI-compatible server. With a `cache_dir`, every answer is kept
+on disk, so asking the same question again makes no call. Any problem raises LLMError.
 
 Request formats checked on 2026-12-22 against Google's API definition (v1beta), where
 `responseFormat` replaces the deprecated `responseSchema`, and Groq's structured output page.
@@ -21,7 +21,6 @@ from http.client import HTTPException
 from pathlib import Path
 from typing import Any
 
-CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "cache" / "llm"
 DEFAULT_URLS = {
     "gemini": "https://generativelanguage.googleapis.com/v1beta",
     "openai": "https://api.openai.com/v1",
@@ -95,7 +94,7 @@ class LLMClient:
     def __init__(
         self,
         settings: Settings,
-        cache_dir: Path | None = CACHE_DIR,  # None saves nothing, for chats of real customers
+        cache_dir: Path | None = None,  # None saves nothing, for chats of real customers
         send: Sender = send_http,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:

@@ -1,0 +1,81 @@
+# Everything ReallyDone needs to know about one small software company. No Python is needed.
+# Every setting is explained in src/reallydone/config.py. What is not said here, such as the
+# rules for send and hold, comes from src/reallydone/defaults.yaml.
+
+actions:
+  change_plan:
+    about: move a subscription to another plan
+    do: change the plan of
+    noun: plan change
+    words: [plan, upgrade, downgrade]
+    params: [plan]
+    tool: update_subscription
+    record: subscriptions
+    id_field: subscription_id
+    fields: [plan]
+    side_effects: [monthly_price]
+
+  change_seats:  # the same tool, but another change
+    about: change the number of seats of a subscription
+    do: change the seats of
+    noun: seat change
+    words: [seat, seats]
+    params: [seats, added_seats]
+    tool: update_subscription
+    record: subscriptions
+    id_field: subscription_id
+    fields: [seats]
+    side_effects: [monthly_price]
+
+  cancel_subscription:
+    about: end a whole subscription
+    do: cancel
+    noun: cancellation
+    words: [cancel, cancelled, canceled, cancellation]
+    params: []
+    tool: cancel_subscription
+    record: subscriptions
+    id_field: subscription_id
+    fields: [status]
+
+  refund:
+    about: pay money back to the customer
+    do: make
+    noun: refund
+    words: [refund, refunded, money]
+    params: [amount, for_subscription]
+    tool: create_refund
+    record: refunds
+    id_field: refund_id
+    creates: true
+    new_id: true
+    fields: [amount, subscription_id]
+
+params:
+  plan:
+    about: starter, team or enterprise
+    compare: choice
+    choices: [starter, team, enterprise]
+  seats:
+    about: number of seats after the change, if the chat says the total
+    label: seats in total
+    compare: number
+  added_seats:
+    about: number of seats to add, if the chat says how many to add and not the new total
+    label: seats to add
+    compare: increase
+    field: seats
+  amount:
+    about: the amount of money, as a number
+    compare: number
+  for_subscription:  # a refund has its own id, so this shows that the right customer got it
+    about: the id of the subscription that the refund is for, if it was said
+    label: for subscription
+    compare: id
+    field: subscription_id
+
+records:
+  subscriptions: {noun: subscription, unnamed: a subscription}
+  refunds: {noun: refund, unnamed: a refund}
+
+read_only_tools: [get_subscription]

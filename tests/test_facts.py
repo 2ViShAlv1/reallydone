@@ -2,8 +2,9 @@ import copy
 
 import pytest
 
-from reallydone.facts import load_initial_records, load_rules, read_facts
-from reallydone.models import Conversation, ToolEvent
+from eval.company import CONFIG, Conversation, load_initial_records
+from reallydone.facts import read_facts
+from reallydone.models import Chat, ToolEvent
 from scripts.fact_report import later_lookups
 from scripts.prepare_data import CONVERSATIONS_FILE, WRITE_TOOLS
 
@@ -43,16 +44,8 @@ def event(index, name, arguments, result, ok=True):
 
 
 def facts_of(*events, records=RECORDS):
-    chat = Conversation(
-        id="t",
-        agent="test",
-        domain="airline",
-        task_id=0,
-        trial=0,
-        messages=[],
-        tool_events=list(events),
-    )
-    return read_facts(chat, records)
+    chat = Chat(id="t", messages=[], tool_events=list(events))
+    return read_facts(chat, records, CONFIG)
 
 
 def bags(index, total, result=None):
@@ -251,9 +244,8 @@ def test_unreadable_certificate_gives_a_marker():
 
 
 def test_config_covers_exactly_the_tools_that_change_records():
-    by_tool, read_only = load_rules()
-    assert set(by_tool) == WRITE_TOOLS
-    assert not WRITE_TOOLS & read_only
+    assert set(CONFIG.by_tool) == WRITE_TOOLS
+    assert not WRITE_TOOLS & CONFIG.read_only_tools
 
 
 # Checks on the real files -------------------------------------------------------------------
@@ -269,7 +261,7 @@ def real_facts():
     records = {domain: load_initial_records(domain) for domain in ("airline", "retail")}
     with CONVERSATIONS_FILE.open(encoding="utf-8") as file:
         chats = [Conversation.model_validate_json(line) for line in file]
-    return {c.id: (c, read_facts(c, records[c.domain]), records[c.domain]) for c in chats}
+    return {c.id: (c, read_facts(c, records[c.domain], CONFIG), records[c.domain]) for c in chats}
 
 
 @needs_data
@@ -289,11 +281,9 @@ def test_downgrade_without_refund_is_not_a_fact(real_facts):
 
 @needs_data
 def test_every_real_change_is_a_field_we_expect(real_facts):
-    by_tool, _ = load_rules()
     expected = {
         (rule.name, field)
-        for rules in by_tool.values()
-        for rule in rules
+        for rule in CONFIG.actions.values()
         for field in rule.fields + rule.side_effects
     }
     found = {(f.action, f.field) for _, facts, _ in real_facts.values() for f in facts}

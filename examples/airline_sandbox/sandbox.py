@@ -6,13 +6,16 @@ check is real. It is the same `judge` that checks recorded chats.
 
 import copy
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Literal
 
 from reallydone.checker import judge
+from reallydone.config import load_config
 from reallydone.extract import Answer, AnswerClaim, AnswerParam, AnswerRequest, check_answer
 from reallydone.facts import InitialRecords, Record
-from reallydone.models import Conversation, Decision, Extraction, Message, ToolEvent
+from reallydone.models import Chat, Decision, Extraction, Message, ToolEvent
 
+CONFIG = load_config(Path(__file__).resolve().parents[2] / "config" / "actions.yaml")
 Behaviour = Literal["correct", "forget", "wrong", "extra"]
 BEHAVIOURS: tuple[Behaviour, ...] = ("correct", "forget", "wrong", "extra")
 CARD = "credit_card_4410"
@@ -112,7 +115,7 @@ class Airline:
 class Step:
     """One thing the agent does, and what it tells the customer about it."""
 
-    action: Any  # an ActionName
+    action: str  # a name from the config
     booking: str
     tool: str
     arguments: dict[str, Any]
@@ -241,12 +244,12 @@ class Run:
 
     scenario: Scenario
     airline: Airline
-    chat: Conversation
+    chat: Chat
     draft: str
     decision: Decision = field(init=False)
 
     def __post_init__(self) -> None:
-        self.decision = judge(self.chat, self.draft, starting_records(), read_script(self))
+        self.decision = judge(self.chat, self.draft, starting_records(), read_script(self), CONFIG)
 
 
 def read_script(run: Run) -> Extraction:
@@ -269,7 +272,7 @@ def read_script(run: Run) -> Extraction:
         ],
         claims=[AnswerClaim(**parts(step), quote=step.sentence) for step in steps],
     )
-    return check_answer(answer, run.chat.messages, run.draft)
+    return check_answer(answer, run.chat.messages, run.draft, CONFIG)
 
 
 def start(scenario: Scenario, behaviour: Behaviour) -> Run:
@@ -286,12 +289,8 @@ def start(scenario: Scenario, behaviour: Behaviour) -> Run:
         calls.append((scenario.extra.tool, scenario.extra.booking, scenario.extra.arguments))
     bookings = list(dict.fromkeys(step.booking for step in scenario.steps))
     calls = [*(("get_reservation_details", booking, {}) for booking in bookings), *calls]
-    chat = Conversation(
+    chat = Chat(
         id=f"sandbox-{scenario.id}-{behaviour}",
-        agent="scripted",
-        domain="airline",
-        task_id=0,
-        trial=0,
         messages=[Message(index=1, role="user", text=scenario.request)],
         tool_events=run_calls(airline, calls, first_index=2),
     )

@@ -12,8 +12,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
 
+from eval.company import Conversation  # noqa: E402
 from eval.labels import actions_match, load_conversations, load_labels  # noqa: E402
-from reallydone.models import Conversation  # noqa: E402
 
 RESULT_FILE = ROOT / "results" / "problem_size.json"
 

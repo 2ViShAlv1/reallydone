@@ -6,10 +6,11 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+from eval.company import CONFIG
 from reallydone.checker import judge
-from reallydone.facts import CONFIG_DIR
-from reallydone.models import ActionName, Conversation, Extraction, ToolEvent
-from reallydone.policy import Policy, load_policy
+from reallydone.config import DEFAULTS_FILE
+from reallydone.models import Chat, Extraction, ToolEvent
+from reallydone.policy import Policy
 from tests.test_matcher import ask, say
 
 BOOKING = {
@@ -33,21 +34,13 @@ def bags(total=3, result=None):
     )
 
 
-def check(requests=(), claims=(), events=(), draft=DRAFT, status="ok", problems=()):
+def check(requests=(), claims=(), events=(), draft=DRAFT, status="ok", problems=(), config=CONFIG):
     numbered = [r.model_copy(update={"id": f"r{i}"}) for i, r in enumerate(requests, start=1)]
-    chat = Conversation(
-        id="chat-1",
-        agent="test",
-        domain="airline",
-        task_id=0,
-        trial=0,
-        messages=[],
-        tool_events=list(events),
-    )
+    chat = Chat(id="chat-1", messages=[], tool_events=list(events))
     extraction = Extraction(
         status=status, requests=numbered, claims=list(claims), problems=list(problems)
     )
-    return judge(chat, draft, RECORDS, extraction)
+    return judge(chat, draft, RECORDS, extraction, config)
 
 
 ASKED, CLAIMED = ask(total_baggages="3"), say(total_baggages="3")
@@ -149,18 +142,16 @@ def test_chat_text_stays_short_and_on_one_line_in_our_texts():
     assert "x" * 81 not in result.fix_for_agent
 
 
-# --- The policy file ---
+# --- The rules ---
 
 
 def raw_policy():
-    return yaml.safe_load((CONFIG_DIR / "policy.yaml").read_text("utf-8"))
+    return yaml.safe_load(DEFAULTS_FILE.read_text("utf-8"))
 
 
 def test_every_action_and_param_has_a_wording():
-    policy = load_policy()
-    actions = yaml.safe_load((CONFIG_DIR / "actions.yaml").read_text("utf-8"))
-    assert set(policy.wording) == set(ActionName.__args__)
-    assert set(policy.param_names) == set(actions["params"])
+    assert all(rule.do and rule.noun and rule.words for rule in CONFIG.actions.values())
+    assert all(param.label for param in CONFIG.params.values())
 
 
 @pytest.mark.parametrize("index", range(4))

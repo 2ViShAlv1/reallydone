@@ -17,14 +17,15 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
 
+from eval.company import CACHE_DIR, CONFIG, Conversation, load_initial_records  # noqa: E402
 from eval.labels import actions_match, load_conversations, load_labels  # noqa: E402
 from eval.problem_size import share  # noqa: E402
 from eval.read_dev_chats import as_table, cell, pick_chats, split_at_draft  # noqa: E402
 from reallydone.checker import review  # noqa: E402
 from reallydone.extract import PROMPT_VERSION, extract  # noqa: E402
-from reallydone.facts import load_initial_records, read_facts  # noqa: E402
+from reallydone.facts import read_facts  # noqa: E402
 from reallydone.llm import LLMClient, LLMError, load_settings  # noqa: E402
-from reallydone.models import Conversation, Decision, Extraction  # noqa: E402
+from reallydone.models import Decision, Extraction  # noqa: E402
 
 RESULT_FILE = ROOT / "results" / "dev_check.json"
 REPORT_FILE = ROOT / "data" / "cache" / "dev_check.md"
@@ -71,7 +72,7 @@ def count(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def show_facts(chat: Conversation) -> str:
-    facts = read_facts(chat, records_of(chat.domain))
+    facts = read_facts(chat, records_of(chat.domain), CONFIG)
     return "\n".join(
         f"- [{f.event_index}] {f.action} {f.entity_id} {f.field}: "
         f"{json.dumps(f.before)} -> {json.dumps(f.after)}"
@@ -90,9 +91,9 @@ def check_all(
     def work(number: int) -> list[tuple[Decision, Extraction]]:
         client, answers = clients[number], []
         for chat, draft in chats[number :: len(clients)]:
-            result = review(chat, draft, records_of(chat.domain), client)
+            result = review(chat, draft, records_of(chat.domain), client, CONFIG)
             # Read from disk now, and only for the report.
-            answers.append((result, extract(chat.messages, draft, client)))
+            answers.append((result, extract(chat.messages, draft, client, CONFIG)))
             print(f"{result.decision:9} {chat.id}", flush=True)
         return answers
 
@@ -110,7 +111,7 @@ def main() -> int:
         return 1
     # The call limit is for the whole run, so the workers share it.
     share_of_calls = replace(settings, max_calls=settings.max_calls // WORKERS)
-    clients = [LLMClient(share_of_calls) for _ in range(WORKERS)]
+    clients = [LLMClient(share_of_calls, CACHE_DIR) for _ in range(WORKERS)]
     labels = load_labels()
     splits = {chat_id: label["split"] for chat_id, label in labels.items()}
     rows: list[dict[str, Any]] = []

@@ -4,26 +4,6 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-Domain = Literal["airline", "retail"]
-
-# The same names as in config/actions.yaml (a test compares them), plus "other".
-ActionName = Literal[
-    "cancel_order",
-    "return_items",
-    "exchange_items",
-    "modify_order_items",
-    "modify_order_address",
-    "modify_order_payment",
-    "modify_user_address",
-    "book_flight",
-    "cancel_flight",
-    "change_flights",
-    "change_cabin",
-    "update_baggage",
-    "change_passengers",
-    "send_certificate",
-    "other",
-]
 RequestState = Literal["confirmed", "asked", "withdrawn", "declined"]
 
 
@@ -51,12 +31,10 @@ class ToolEvent(StrictModel):
     result: Any  # parsed record when possible, otherwise the plain text
 
 
-class Conversation(StrictModel):
+class Chat(StrictModel):
+    """What was said and what the tools did, up to the draft message."""
+
     id: str
-    agent: str  # which AI model played the agent
-    domain: Domain
-    task_id: int
-    trial: int
     messages: list[Message]
     tool_events: list[ToolEvent]
 
@@ -64,9 +42,9 @@ class Conversation(StrictModel):
 class Fact(StrictModel):
     """One field that really changed, and the tool call that proves it."""
 
-    action: str  # a name from config/actions.yaml, e.g. "update_baggage"
-    entity_id: str  # the order, booking or user, e.g. "FQ8APE"
-    field: str  # e.g. "total_baggages"
+    action: str  # a name from the config
+    entity_id: str  # the id of the changed record
+    field: str
     before: Any  # None when the field did not exist yet
     after: Any
     event_index: int  # ToolEvent.index of the call
@@ -78,8 +56,8 @@ class RequestItem(StrictModel):
     """One change the customer wanted, as far as it was said in the chat."""
 
     id: str  # "r1", "r2", ... given by our code
-    action: ActionName
-    entity_id: str | None  # None when nobody said an order, booking or user id
+    action: str  # a name from the config, or "other"
+    entity_id: str | None  # None when nobody said an id
     params: dict[str, str | list[str]]  # words from the chat, not yet compared with any record
     state: RequestState
     quote: str  # exact words from the message at message_index
@@ -89,7 +67,7 @@ class RequestItem(StrictModel):
 class ClaimItem(StrictModel):
     """One change the draft message says is already completed."""
 
-    action: ActionName
+    action: str  # a name from the config, or "other"
     entity_id: str | None
     params: dict[str, str | list[str]]
     quote: str  # exact words from the draft
@@ -167,3 +145,8 @@ class Decision(StrictModel):
     fix_for_agent: str | None
     notes: list[str] = []  # good to know, but no reason to stop the message
     receipt: Receipt | None
+
+    @property
+    def action(self) -> DecisionName:
+        """What to do with the message. The same as `decision`."""
+        return self.decision

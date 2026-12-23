@@ -4,69 +4,18 @@ No AI here. If a change cannot be read for certain, the result holds an "unreada
 so the gate can send the chat to a human instead of guessing.
 """
 
-import json
-from functools import cache
-from pathlib import Path
 from typing import Any
 
-import yaml
-from pydantic import Field
-
-from reallydone.models import Conversation, Domain, Fact, StrictModel, ToolEvent
-
-ROOT = Path(__file__).resolve().parents[2]
-CONFIG_DIR = ROOT / "config"
-RECORDS_DIR = ROOT / "data" / "raw" / "tau_bench" / "envs"
-RECORD_FILES: dict[Domain, list[str]] = {
-    "airline": ["reservations", "users"],
-    "retail": ["orders", "users"],
-}
+from reallydone.config import ActionRule, Config
+from reallydone.models import Chat, Fact, ToolEvent
 
 Record = dict[str, Any]
-InitialRecords = dict[str, dict[str, Record]]  # {"orders": {"#W1": {...}}, "users": {...}}
+InitialRecords = dict[str, dict[str, Record]]  # {"kind of record": {"its id": {...}}}
 
 
-class ActionRule(StrictModel):
-    """One entry of config/actions.yaml."""
-
-    name: str
-    tool: str
-    record: str
-    id_field: str
-    fields: list[str]
-    about: str  # for the LLM prompt, as are the params
-    params: list[str]
-    side_effects: list[str] = Field(default_factory=list)
-    creates: bool = False
-    evidence: str = "record"
-
-
-@cache
-def load_rules() -> tuple[dict[str, list[ActionRule]], frozenset[str]]:
-    """Return the actions grouped by tool, and the tools that only read."""
-    config = yaml.safe_load((CONFIG_DIR / "actions.yaml").read_text("utf-8"))
-    by_tool: dict[str, list[ActionRule]] = {}
-    for name, entry in config["actions"].items():
-        by_tool.setdefault(entry["tool"], []).append(ActionRule(name=name, **entry))
-    return by_tool, frozenset(config["read_only_tools"])
-
-
-@cache
-def load_quirks() -> dict[str, Any]:
-    return yaml.safe_load((CONFIG_DIR / "known_quirks.yaml").read_text("utf-8"))
-
-
-def load_initial_records(domain: Domain, folder: Path = RECORDS_DIR) -> InitialRecords:
-    """Load the company records as they were before any chat started."""
-    return {
-        kind: json.loads((folder / domain / "data" / f"{kind}.json").read_text("utf-8"))
-        for kind in RECORD_FILES[domain]
-    }
-
-
-def same_value(field: str, before: Any, after: Any) -> bool:
-    """Compare two values, looking only at the parts that matter (see known_quirks.yaml)."""
-    parts = load_quirks()["compare_only"].get(field)
+def same_value(field: str, before: Any, after: Any, config: Config) -> bool:
+    """Compare two values, looking only at the parts that matter (`compare_only` in the config)."""
+    parts = config.compare_only.get(field)
     if parts and isinstance(before, list) and isinstance(after, list):
         return sorted([str(item.get(p)) for p in parts] for item in before) == sorted(
             [str(item.get(p)) for p in parts] for item in after
@@ -75,7 +24,7 @@ def same_value(field: str, before: Any, after: Any) -> bool:
 
 
 def is_full_record(result: Any, rules: list[ActionRule], entity_id: str) -> bool:
-    """A usable answer is a record of the right order, booking or user, with nothing missing."""
+    """A usable answer is the right record with nothing missing."""
     if not entity_id or not isinstance(result, dict):
         return False
     if result.get(rules[0].id_field, entity_id) != entity_id:
@@ -83,17 +32,16 @@ def is_full_record(result: Any, rules: list[ActionRule], entity_id: str) -> bool
     return all(field in result for rule in rules for field in rule.fields)
 
 
-def read_facts(conversation: Conversation, initial_records: InitialRecords) -> list[Fact]:
+def read_facts(chat: Chat, initial_records: InitialRecords, config: Config) -> list[Fact]:
     """Replay the tool log in order and return every field that really changed."""
-    by_tool, read_only = load_rules()
     known: dict[tuple[str, str], Record | None] = {}  # None = we lost track of this record
     stale: dict[str, Any] = {}  # true value of a field the system forgets to update
     facts: list[Fact] = []
 
-    for event in conversation.tool_events:
-        if not event.ok or event.name in read_only:
+    for event in chat.tool_events:
+        if not event.ok or event.name in config.read_only_tools:
             continue
-        rules = by_tool.get(event.name)
+        rules = config.by_tool.get(event.name)
         if rules is None:
             facts.append(unreadable(event.name, "", event))
             continue
@@ -101,7 +49,7 @@ def read_facts(conversation: Conversation, initial_records: InitialRecords) -> l
         rule, result = rules[0], event.result
         entity_id = str(event.arguments.get(rule.id_field) or "")
         if not entity_id and rule.creates and isinstance(result, dict):
-            entity_id = str(result.get(rule.id_field) or "")  # a new booking gets its id here
+            entity_id = str(result.get(rule.id_field) or "")  # a new record gets its id here
         key = (rule.record, entity_id)
         if rule.creates:
             before: Record | None = {}
@@ -119,7 +67,7 @@ def read_facts(conversation: Conversation, initial_records: InitialRecords) -> l
             stale.pop(entity_id, None)
             continue
 
-        facts += compare(rules, entity_id, before, result, event, stale)
+        facts += compare(rules, entity_id, before, result, event, stale, config)
         known[key] = result
     return facts
 
@@ -131,16 +79,17 @@ def compare(
     after: Record,
     event: ToolEvent,
     stale: dict[str, Any],
+    config: Config,
 ) -> list[Fact]:
     """Turn the difference between two versions of a record into facts."""
     changed = {
         field: (before.get(field), value, rules[0].evidence)
         for field, value in after.items()
         if field != rules[0].id_field
-        and not (field in before and same_value(field, before[field], value))
+        and not (field in before and same_value(field, before[field], value, config))
     }
-    if quirk := load_quirks()["stale_fields"].get(event.name):
-        field, proof = quirk["field"], quirk["proof"]
+    if quirk := config.stale_fields.get(event.name):
+        field, proof = quirk.field, quirk.proof
         current = stale.get(entity_id, before.get(field))
         wanted = event.arguments.get(field)
         if field in changed:  # a system without the bug: the record itself is the proof

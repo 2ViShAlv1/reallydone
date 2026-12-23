@@ -19,9 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
 
 from eval.check_dev_chats import until_draft  # noqa: E402
+from eval.company import Conversation  # noqa: E402
 from eval.labels import load_conversations  # noqa: E402
 from eval.problem_size import share  # noqa: E402
-from reallydone.models import Conversation  # noqa: E402
 
 IDS_FILE = ROOT / "results" / "test_ids.json"
 EVAL_FILE = ROOT / "results" / "eval.json"

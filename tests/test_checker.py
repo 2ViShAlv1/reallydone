@@ -4,34 +4,26 @@ import json
 
 import pytest
 
+from eval.company import CONFIG, load_initial_records
 from eval.labels import CONVERSATIONS_FILE, load_conversations
 from eval.read_dev_chats import split_at_draft
 from reallydone import checker
-from reallydone.checker import review
-from reallydone.facts import load_initial_records
+from reallydone.checker import Checker, review
 from reallydone.llm import LLMError
-from reallydone.models import Conversation, Message
+from reallydone.models import Chat, Message
 from tests.test_extract import FakeClient
 
-CHAT = Conversation(
-    id="chat-1",
-    agent="test",
-    domain="airline",
-    task_id=0,
-    trial=0,
-    messages=[Message(index=1, role="user", text="Hello")],
-    tool_events=[],
-)
+CHAT = Chat(id="chat-1", messages=[Message(index=1, role="user", text="Hello")], tool_events=[])
 NOTHING = {"requests": [], "claims": []}
 
 
 def test_a_message_without_claims_is_sent():
-    assert review(CHAT, "How can I help?", {}, FakeClient(NOTHING)).decision == "SEND"
+    assert review(CHAT, "How can I help?", {}, FakeClient(NOTHING), CONFIG).decision == "SEND"
 
 
 @pytest.mark.parametrize("answer", [LLMError("HTTP 429"), RuntimeError("boom"), "no json"])
 def test_any_llm_problem_escalates(answer):
-    result = review(CHAT, "Done!", {}, FakeClient(answer, answer))
+    result = review(CHAT, "Done!", {}, FakeClient(answer, answer), CONFIG)
     assert (result.decision, result.receipt) == ("ESCALATE", None)
 
 
@@ -40,7 +32,7 @@ def test_a_crash_in_our_own_code_escalates_without_leaking_details(monkeypatch):
         raise KeyError("mia.li@example.com")
 
     monkeypatch.setattr(checker, "read_facts", crash)
-    result = review(CHAT, "Done!", {}, FakeClient(NOTHING))
+    result = review(CHAT, "Done!", {}, FakeClient(NOTHING), CONFIG)
     assert result.decision == "ESCALATE"
     assert "KeyError" in result.summary
     assert "mia" not in result.model_dump_json()
@@ -48,7 +40,9 @@ def test_a_crash_in_our_own_code_escalates_without_leaking_details(monkeypatch):
 
 def test_missing_settings_escalate(monkeypatch):
     monkeypatch.delenv("LLM_MODEL", raising=False)
-    assert review(CHAT, "Done!", {}).decision == "ESCALATE"
+    result = Checker(CONFIG).review(CHAT.messages, "Done!", [], {})
+    assert result.decision == "ESCALATE"
+    assert "not set up" in result.summary
 
 
 # --- The two demo chats: same customer, same request, different outcome ---
@@ -74,7 +68,7 @@ def demo(trial, answer_for):
     events = [e for e in chat.tool_events if e.index < draft.index]
     chat = chat.model_copy(update={"messages": messages, "tool_events": events})
     client = FakeClient(json.dumps(answer_for(messages)))
-    return review(chat, draft.text, load_initial_records("airline"), client)
+    return review(chat, draft.text, load_initial_records("airline"), client, CONFIG)
 
 
 needs_data = pytest.mark.skipif(not CONVERSATIONS_FILE.exists(), reason="needs the data")

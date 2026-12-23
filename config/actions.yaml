@@ -1,4 +1,6 @@
-# Every change ReallyDone understands, and where the proof is found.
+# The config for the test data: an airline and a shop. It holds every change ReallyDone
+# understands here, and where the proof is found. For a small example, see
+# examples/saas_subscription/actions.yaml.
 #
 # tool          the tool call that makes the change
 # record        which kind of record it changes
@@ -6,8 +8,15 @@
 # fields        what the change is about: compared with the request
 # side_effects  fields the system also changes by itself, such as the payment
 # creates       true when the call makes something new, so there is no "before"
+# new_id        true when that new thing gets its own id, which the customer cannot know yet
+# any_id        true when customers name another record here, so that the id is not compared
 # about         what the action means, in words for the LLM
 # params        details a customer can state, explained under `params` below
+# do            completes "The customer asked to ..."
+# noun          completes "No ... exists"
+# words         a sentence with one of these is about this change
+# items_out     where the ids of the items stand that the customer gives up, and `items_in` for
+#               the new ones. `items_changed` is a list of items that is compared before and after
 # evidence      "record" (default), or "text" when the system answers with a sentence
 #
 # All names were checked against the real tool answers. Exact status texts in the data:
@@ -15,9 +24,14 @@
 #                 "pending (item modified)", "return requested", "exchange requested"
 #   reservations: no status field at all until the booking is "cancelled"
 
+include: [policy.yaml, known_quirks.yaml, receipt.yaml]
+
 actions:
   cancel_order:
     about: cancel a whole order that was not delivered yet
+    do: cancel
+    noun: cancellation
+    words: [cancel, cancelled, canceled, cancellation]
     params: [cancel_reason]
     tool: cancel_pending_order
     record: orders
@@ -27,32 +41,48 @@ actions:
 
   return_items:
     about: send back delivered items for a refund
+    do: return items from
+    noun: return
+    words: [return, returned, refund]
     params: [items, payment_method]
     tool: return_delivered_order_items
     record: orders
     id_field: order_id
     fields: [return_items, return_payment_method_id, status]
+    items_out: return_items
 
   exchange_items:
     about: swap delivered items for other items
+    do: exchange items from
+    noun: exchange
+    words: [exchange, exchanged]
     params: [items, new_items, payment_method]
     tool: exchange_delivered_order_items
     record: orders
     id_field: order_id
     fields: [exchange_items, exchange_new_items, exchange_payment_method_id]
     side_effects: [exchange_price_difference, status]
+    items_out: exchange_items
+    items_in: exchange_new_items
 
   modify_order_items:
     about: swap items in an order that was not delivered yet
+    do: change items in
+    noun: item change
+    words: [item, items, modify, modified, change, changed, swap]
     params: [items, new_items, payment_method]
     tool: modify_pending_order_items
     record: orders
     id_field: order_id
     fields: [items, payment_history]
     side_effects: [status]
+    items_changed: items
 
   modify_order_address:
     about: change the delivery address of one order
+    do: change the delivery address of
+    noun: address change
+    words: [address]
     params: [address]
     tool: modify_pending_order_address
     record: orders
@@ -61,14 +91,21 @@ actions:
 
   modify_order_payment:
     about: change how one shop order is paid (never for a flight booking)
+    do: change the payment method of
+    noun: payment change
+    words: [payment]
     params: [payment_method]
     tool: modify_pending_order_payment
     record: orders
     id_field: order_id
     fields: [payment_history]
+    count_payments: {transaction_type: payment}  # the old method only gets its money back
 
   modify_user_address:
     about: change the address in the customer's own profile
+    do: change the address in
+    noun: address change
+    words: [address]
     params: [address]
     tool: modify_user_address
     record: users
@@ -77,18 +114,25 @@ actions:
 
   book_flight:
     about: make a new booking
+    do: make
+    noun: new booking
+    words: [book, booked, booking, reservation, flight]
     params: [origin, destination, flight_type, cabin, flights, passengers,
              payment_method, total_baggages, insurance]
     tool: book_reservation
     record: reservations
     id_field: reservation_id
     creates: true
+    new_id: true
     fields: [user_id, origin, destination, flight_type, cabin, flights, passengers,
              payment_history, total_baggages, nonfree_baggages, insurance]
     side_effects: [created_at]
 
   cancel_flight:
     about: cancel a whole booking
+    do: cancel
+    noun: cancellation
+    words: [cancel, cancelled, canceled, cancellation]
     params: []
     tool: cancel_reservation
     record: reservations
@@ -99,6 +143,9 @@ actions:
   # One tool, two actions. A payment belongs to change_cabin only if no flight changed.
   change_flights:
     about: move an existing booking to other flights or dates
+    do: change the flights of
+    noun: flight change
+    words: [flight, flights, date, dates]
     params: [flights, payment_method]
     tool: update_reservation_flights
     record: reservations
@@ -107,6 +154,9 @@ actions:
 
   change_cabin:
     about: change the cabin class of an existing booking
+    do: change the cabin of
+    noun: cabin change
+    words: [cabin, class, economy, business, upgrade, downgrade]
     params: [cabin, payment_method]
     tool: update_reservation_flights
     record: reservations
@@ -116,6 +166,9 @@ actions:
 
   update_baggage:
     about: change the number of checked bags of an existing booking
+    do: change the checked bags of
+    noun: baggage change
+    words: [bag, bags, baggage, luggage]
     params: [total_baggages, added_baggages, payment_method]
     tool: update_reservation_baggages
     record: reservations
@@ -125,6 +178,9 @@ actions:
 
   change_passengers:
     about: change who travels, or a passenger's details
+    do: change the passengers of
+    noun: passenger change
+    words: [passenger, passengers, name, traveler, traveller]
     params: [passengers]
     tool: update_reservation_passengers
     record: reservations
@@ -133,33 +189,141 @@ actions:
 
   send_certificate:
     about: give the customer a travel certificate as compensation
+    do: send a travel certificate to
+    noun: certificate
+    words: [certificate, voucher, compensation]
     params: [amount]
     tool: send_certificate
     record: certificates
     id_field: user_id
     creates: true
+    any_id: true  # a certificate has no id of its own, and customers name their booking
     evidence: text
     fields: [amount]
     side_effects: [certificate_id]
 
 # Details the LLM may copy from a chat. These are the customer's words, not record fields:
 # a customer says "my gift card" while the record stores a payment_history.
+#
+# about    what the detail means, in words for the LLM
+# label    how people read it, for example "(checked bags in total: 3)"
+# compare  how the words are compared with the record. All ways are listed in
+#          src/reallydone/config.py
+# field    the record field, when its name is not the same
 params:
-  added_baggages: number of bags to add, if the chat says how many to add and not the new total
-  address: the full new address
-  amount: the amount of money, as a number
-  cabin: basic economy, economy or business
-  cancel_reason: the reason the customer gave
-  destination: airport code if it was said, otherwise the city
-  flight_type: one way or round trip
-  flights: one flight, with its number and date as far as they were said
-  insurance: yes or no
-  items: one item the customer gives up, as its item id if it was said, otherwise its name
-  new_items: one item the customer gets instead, as its item id if it was said, otherwise its name
-  origin: airport code if it was said, otherwise the city
-  passengers: one passenger, with name and date of birth as far as they were said
-  payment_method: the method to pay with or to refund to, as its id if it was said
-  total_baggages: number of checked bags after the change, if the chat says the total
+  added_baggages:
+    about: number of bags to add, if the chat says how many to add and not the new total
+    label: checked bags to add
+    compare: increase
+    field: total_baggages
+  address:
+    about: the full new address
+    label: address
+    compare: address
+  amount:
+    about: the amount of money, as a number
+    label: amount
+    compare: number
+  cabin:
+    about: basic economy, economy or business
+    label: cabin
+    compare: choice
+    choices: [basic_economy, economy, business]
+  cancel_reason:
+    about: the reason the customer gave
+    label: reason
+    compare: free_text
+  destination:
+    about: airport code if it was said, otherwise the city
+    label: to
+    compare: place
+    names: airports.yaml
+  flight_type:
+    about: one way or round trip
+    label: type
+    compare: choice
+    choices: [one_way, round_trip]
+  flights:
+    about: one flight, with its number and date as far as they were said
+    label: flights
+    compare: dated_codes
+    code_field: flight_number
+    code_pattern: '[A-Z]{2,3}\d{1,4}'
+    date_field: date
+  insurance:
+    about: yes or no
+    label: insurance
+    compare: choice
+    choices: ["yes", "no"]
+  items:
+    about: one item the customer gives up, as its item id if it was said, otherwise its name
+    label: items
+    compare: items_given_up
+  new_items:
+    about: one item the customer gets instead, as its item id if it was said, otherwise its name
+    label: new items
+    compare: items_received
+  origin:
+    about: airport code if it was said, otherwise the city
+    label: from
+    compare: place
+    names: airports.yaml
+  passengers:
+    about: one passenger, with name and date of birth as far as they were said
+    label: passengers
+    compare: people
+  payment_method:
+    about: the method to pay with or to refund to, as its id if it was said
+    label: payment
+    compare: payment
+  total_baggages:
+    about: number of checked bags after the change, if the chat says the total
+    label: checked bags in total
+    compare: number
+
+# Each kind of record in words, with and without its id.
+records:
+  orders: {noun: order, unnamed: an order}
+  reservations: {noun: booking, unnamed: a booking}
+  users: {noun: the profile of, unnamed: the customer's profile}
+  certificates: {noun: customer, unnamed: the customer}
+
+# Whose record it is. This finds the customer's name and payment methods.
+customer: {record: users, id_field: user_id}
+
+payments:
+  history: payment_history
+  method_keys: [payment_id, payment_method_id]  # airline and shop use different names
+  method_fields: [return_payment_method_id, exchange_payment_method_id]
+  kinds:  # the customer's word, and the kind in the system
+    gift card: gift_card
+    certificate: certificate
+    voucher: certificate
+    paypal: paypal
+    credit card: credit_card
+  card_kind: credit_card
+  brands: [visa, mastercard]
+
+items:
+  field: items
+  id_pattern: '\d{10}'
+  catalogue_tool: get_product_details
+  synonyms: {xs: extra small, s: small, m: medium, l: large, xl: extra large}
+
+id_prefixes: [W]  # "#W123", "w123" and "123" are the same order
+
+# One wish with two names. Customers say "exchange" or "change", but the system picks the name
+# by whether the order was delivered. The item, its new version and the payment still decide.
+same_wish: [[exchange_items, modify_order_items]]
+
+# Examples for the LLM. The results in results/ were measured with exactly this prompt, and that
+# includes the line breaks.
+prompt:
+  records: order, booking or user
+  record_ids: ": order_id is a\n  shop order, reservation_id is a flight booking"
+  another_way: " such as a new booking"
+  param_hint: ": payment_method, for example, is not a param of\n  every action. If only \"a gift card\" was said, do not pick an id"
+  value_hint: ",\n  such as size and color,"
 
 # Tools that never change a record. A tool that is in neither list is treated as unreadable,
 # because it might have changed something we cannot see.

@@ -1,0 +1,20 @@
+# How each changed field is shown on a receipt. `show` picks the parts of a value with many parts.
+fields:
+  address: {name: address, show: [address1, address2, city, state, zip]}
+  amount: {name: amount}
+  cabin: {name: cabin}
+  cancel_reason: {name: reason}
+  certificate_id: {name: certificate}
+  exchange_items: {name: items sent back}
+  exchange_new_items: {name: new items}
+  exchange_payment_method_id: {name: payment method}
+  exchange_price_difference: {name: price difference}
+  flights: {name: flights, show: [flight_number, date]}
+  items: {name: items, show: [name, item_id]}
+  nonfree_baggages: {name: paid bags}
+  passengers: {name: passengers, show: [first_name, last_name]}
+  payment_history: {name: payment, show: [transaction_type, amount, payment_id, payment_method_id]}
+  return_items: {name: items sent back}
+  return_payment_method_id: {name: refund to}
+  status: {name: status}
+  total_baggages: {name: checked bags}

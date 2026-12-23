@@ -3,10 +3,11 @@ import json
 import pytest
 
 from eval import hand_check, run_eval
+from eval.company import Conversation
 from eval.labels import CONVERSATIONS_FILE, LABELS_FILE, load_conversations, load_labels
 from eval.problem_size import chat_said_done
 from reallydone.llm import LLMError
-from reallydone.models import Conversation, Message
+from reallydone.models import Message
 
 needs_data = pytest.mark.skipif(
     not (CONVERSATIONS_FILE.exists() and LABELS_FILE.exists()), reason="needs the data"

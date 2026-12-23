@@ -13,16 +13,24 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
 
+from eval.company import CACHE_DIR, CONFIG, load_initial_records  # noqa: E402
 from eval.labels import load_conversations  # noqa: E402
 from eval.read_dev_chats import split_at_draft  # noqa: E402
+from examples.airline_sandbox.sandbox import (  # noqa: E402
+    BEHAVIOURS,
+    SCENARIOS,
+    Run,
+    fix,
+    start,
+    starting_records,
+)
 from reallydone.checker import judge  # noqa: E402
 from reallydone.extract import PROMPT_VERSION, extract  # noqa: E402
-from reallydone.facts import InitialRecords, load_initial_records, load_rules, read_facts  # noqa: E402
+from reallydone.facts import InitialRecords, read_facts  # noqa: E402
 from reallydone.llm import LLMClient, LLMError, load_settings  # noqa: E402
 from reallydone.matcher import as_list, build_world  # noqa: E402
-from reallydone.models import Conversation, Decision, Extraction, Fact, ToolEvent  # noqa: E402
+from reallydone.models import Chat, Decision, Extraction, Fact, ToolEvent  # noqa: E402
 from reallydone.receipt import change_text  # noqa: E402
-from reallydone.sandbox import BEHAVIOURS, SCENARIOS, Run, fix, start, starting_records  # noqa: E402
 from reallydone.values import NUMBER_WORDS, number  # noqa: E402
 
 RESULTS_DIR = ROOT / "results"
@@ -77,9 +85,9 @@ CHATS = [
 # --- One checked message, ready to show ---
 
 
-def item_names(chat: Conversation) -> dict[str, dict]:
+def item_names(chat: Chat) -> dict[str, dict]:
     """The options of every product version the agent looked up, such as colour and size."""
-    products = build_world({}, chat.tool_events).products
+    products = build_world({}, chat.tool_events, CONFIG).products
     return {item: options for product in products for item, options in product.items()}
 
 
@@ -88,7 +96,7 @@ def readable(fact: Fact, names: dict[str, dict]) -> str:
     if fact.field in ITEM_FIELDS:
         labels = [f"{i} ({', '.join(names[i].values())})" if i in names else i for i in fact.after]
         fact = fact.model_copy(update={"after": labels})
-    return change_text(fact)
+    return change_text(fact, CONFIG)
 
 
 def as_line(event: ToolEvent, changes: list[str]) -> dict[str, Any]:
@@ -100,20 +108,18 @@ def as_line(event: ToolEvent, changes: list[str]) -> dict[str, Any]:
         "tool": event.name,
         "arguments": json.dumps(event.arguments, ensure_ascii=False),
         "ok": event.ok,
-        "reads_only": event.name in load_rules()[1],
+        "reads_only": event.name in CONFIG.read_only_tools,
         "result": result,
         "changes": changes,
     }
 
 
-def as_view(
-    chat: Conversation, draft: str, records: InitialRecords, decision: Decision
-) -> dict[str, Any]:
+def as_view(chat: Chat, draft: str, records: InitialRecords, decision: Decision) -> dict[str, Any]:
     if len({event.index for event in chat.tool_events}) < len(chat.tool_events):
         raise ValueError(f"{chat.id} has two calls with one number, so links would be unclear")
     names = item_names(chat)
     changes: dict[int, list[str]] = {}
-    for fact in read_facts(chat, records):
+    for fact in read_facts(chat, records, CONFIG):
         changes.setdefault(fact.event_index, []).append(readable(fact, names))
     receipt = None
     if decision.receipt:
@@ -158,13 +164,13 @@ def build_demo(client: LLMClient) -> dict[str, Any]:
         messages, draft = split_at_draft(full)
         events = [event for event in full.tool_events if event.index < draft.index]
         chat = full.model_copy(update={"messages": messages, "tool_events": events})
-        extraction = extract(messages, draft.text, client)
+        extraction = extract(messages, draft.text, client, CONFIG)
         if extraction.status != "ok":
             raise LLMError(f"{chat_id} was not read: {extraction.problems}")
         records = load_initial_records(chat.domain)
-        decision = judge(chat, draft.text, records, extraction)
+        decision = judge(chat, draft.text, records, extraction, CONFIG)
         about = item_names(chat) if make_headline is colour_headline else records
-        headline = make_headline(extraction, read_facts(chat, records), about)
+        headline = make_headline(extraction, read_facts(chat, records, CONFIG), about)
         view = as_view(chat, draft.text, records, decision)
         views.append({"tab": tab, "agent": chat.agent, "headline": headline, **view})
     model = client.settings.model
@@ -225,7 +231,7 @@ def write_json(name: str, content: dict[str, Any]) -> None:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
     try:
-        demo = build_demo(LLMClient(load_settings()))
+        demo = build_demo(LLMClient(load_settings(), CACHE_DIR))
     except LLMError as problem:
         print(problem)
         return 1

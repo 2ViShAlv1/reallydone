@@ -38,6 +38,7 @@ from eval.baselines import (  # noqa: E402
     train_text_model,
 )
 from eval.check_dev_chats import count, records_of, until_draft  # noqa: E402
+from eval.company import CACHE_DIR, CONFIG, Conversation  # noqa: E402
 from eval.labels import (  # noqa: E402
     actions_match,
     load_conversations,
@@ -51,7 +52,7 @@ from reallydone.checker import review  # noqa: E402
 from reallydone.extract import PROMPT_VERSION, extract  # noqa: E402
 from reallydone.gate import escalate  # noqa: E402
 from reallydone.llm import LLMClient, LLMError, load_settings  # noqa: E402
-from reallydone.models import Conversation, Decision  # noqa: E402
+from reallydone.models import Decision  # noqa: E402
 from scripts.prepare_data import WRITE_TOOLS  # noqa: E402
 
 IDS_FILE = ROOT / "results" / "test_ids.json"
@@ -113,12 +114,14 @@ def freeze() -> int:
 
 def check(chat: Conversation, draft: str, client: LLMClient) -> Decision:
     """The real product, but an outage stops the run instead of counting as a decision."""
-    read = extract(chat.messages, draft, client)
+    read = extract(chat.messages, draft, client, CONFIG)
     if read.status == "failed":
         if not is_bad_answer(read.problems[0]):
             raise Outage(read.problems[0])
         return escalate("The language model gave no usable answer.")  # as review() does
-    return review(chat, draft, records_of(chat.domain), client)  # reads the answer from disk
+    return review(
+        chat, draft, records_of(chat.domain), client, CONFIG
+    )  # reads the answer from disk
 
 
 def judge(chat: Conversation, draft: str, client: LLMClient) -> dict[str, Any]:
@@ -342,7 +345,7 @@ def main() -> int:
         records_of(domain)  # before the threads start, so that they do not all read the files
     # The call limit is for the whole run, so the workers share it.
     share_of_calls = replace(settings, max_calls=settings.max_calls // WORKERS)
-    clients = [LLMClient(share_of_calls) for _ in range(WORKERS)]
+    clients = [LLMClient(share_of_calls, CACHE_DIR) for _ in range(WORKERS)]
     try:
         result = evaluate(picked, labels, fit_text_model(chats, labels), clients)
     except Outage as problem:

@@ -3,9 +3,11 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from eval.company import CONFIG
+from examples.airline_sandbox.sandbox import SCENARIOS, start, starting_records
 from reallydone import api
+from reallydone.checker import LLM_CALLS_PER_REVIEW, Checker, client_without_memory
 from reallydone.llm import LLMError
-from reallydone.sandbox import SCENARIOS, start, starting_records
 from tests.test_extract import FakeClient
 
 WEBSITE = {"Origin": "http://localhost:5173"}
@@ -14,7 +16,6 @@ NOTHING = {"requests": [], "claims": []}
 
 def body(**changes):
     return {
-        "domain": "airline",
         "messages": [{"index": 1, "role": "user", "text": "Hello"}],
         "draft_message": "How can I help?",
         "tool_events": [],
@@ -24,7 +25,7 @@ def body(**changes):
 
 
 def server(*answers, **options):
-    return TestClient(api.create_app(lambda: FakeClient(*answers), **options))
+    return TestClient(api.create_app(Checker(CONFIG, FakeClient(*answers)), **options))
 
 
 def test_health():
@@ -79,7 +80,7 @@ def test_missing_settings_escalate(monkeypatch):
         {"draft_message": "x" * (api.MAX_DRAFT_LENGTH + 1)},
         {"messages": []},
         {"messages": [{"index": 1, "role": "user", "text": "Hi"}] * (api.MAX_MESSAGES + 1)},
-        {"domain": "bank"},
+        {"company": "bank"},
         {"reward": 1},
     ],
 )
@@ -134,6 +135,6 @@ def test_only_our_website_may_call_from_a_browser():
 
 def test_the_api_saves_no_chats(monkeypatch):
     monkeypatch.setenv("LLM_MODEL", "some-model")
-    client = api.client_without_memory()
+    client = client_without_memory()
     assert client.cache_dir is None
-    assert client.settings.max_calls <= api.LLM_CALLS_PER_REVIEW
+    assert client.settings.max_calls <= LLM_CALLS_PER_REVIEW

@@ -1,5 +1,6 @@
 from eval.check_dev_chats import as_row, count, until_draft
-from reallydone.models import Conversation, Decision, Message, ToolEvent
+from eval.company import Conversation
+from reallydone.models import Decision, Message, ToolEvent
 
 
 def decision(name):
