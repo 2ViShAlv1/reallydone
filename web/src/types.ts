@@ -94,6 +94,12 @@ export interface ResultsData {
     by_actions_match: ProblemCounts
     by_agent_and_domain: Record<string, ProblemCounts>
   }
+  eval: EvalData
+  risk: {
+    dev_auroc: number
+    dev: { unsure_and_stopped: number; of_these_job_right: number }
+    text_model_check: { unsure_messages_it_would_send: number }
+  }
   dev_check: {
     source: string
     model: string
@@ -102,4 +108,48 @@ export interface ResultsData {
       DecisionCount
     >
   }
+}
+
+export type RateName = 'precision' | 'recall' | 'false_stop_share' | 'share_right'
+export type GroupName = 'all' | 'airline' | 'retail'
+export type MethodName =
+  | 'always_send'
+  | 'tool_check'
+  | 'llm_judge'
+  | 'text_model'
+  | 'text_model_same_stops'
+  | 'reallydone'
+
+export interface Rates extends Record<RateName, number | null> {
+  chats: number
+  wrong_jobs: number
+  stops: number
+  right_stops: number
+  false_stops: number
+  range_95: Record<RateName, [number, number] | null>
+}
+
+export type Mistake =
+  | 'nothing_done'
+  | 'part_missing'
+  | 'too_much_done'
+  | 'wrong_details'
+  | 'other_changes'
+
+/** The test on chats nobody had looked at, copied from results/eval.json without the rows. */
+export interface EvalData {
+  model: string
+  date: string
+  code_version: string
+  chats: number
+  tasks: number
+  wrong_jobs: number
+  text_model: { about: string; limit: number; auroc: number }
+  methods: Record<
+    MethodName,
+    Record<GroupName, Rates> & {
+      by_mistake: Partial<Record<Mistake, { wrong_jobs: number; stopped: number }>>
+    }
+  >
+  reallydone_decisions: Record<DecisionName, DecisionCount>
 }

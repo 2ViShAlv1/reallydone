@@ -69,5 +69,23 @@
    },
    "share_of_wrong_jobs_stopped": 0.5
   }
+ },
+ "risk": {
+  "dev_auroc": 0.5669,
+  "dev": {
+   "chats_read": 40,
+   "unsure_and_stopped": 6,
+   "of_these_job_right": 0,
+   "sent_because_of_the_score": 0,
+   "of_these_job_right_after_sending": 0
+  },
+  "text_model_check": {
+   "about": "The text model of the main test, tried in the same role. It is not used.",
+   "dev_auroc": 0.7211,
+   "limit": 0.3288,
+   "dev_chats_below_limit": 30,
+   "of_these_right": 27,
+   "unsure_messages_it_would_send": 1
+  }
  }
 }

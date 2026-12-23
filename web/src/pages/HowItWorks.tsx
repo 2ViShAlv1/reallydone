@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react'
-import { demo, results } from '../data'
+import { demo } from '../data'
 
 export function HowItWorks() {
-  const { counts } = results.dev_check
-  const stopped = counts.HOLD_FIX.right + counts.ESCALATE.right
-  const goodJobs = counts.chats - counts.wrong_jobs
   return (
     <div className="max-w-4xl">
       <h1 className="text-3xl font-bold tracking-tight sm:text-[2.6rem]">
@@ -35,23 +32,16 @@ export function HowItWorks() {
         </Section>
 
         <Section title="Limits">
-          <ul className="list-disc space-y-2 pl-5">
-            <li>
-              On {counts.chats} development chats it stopped {stopped} of {counts.wrong_jobs} wrong
-              jobs and let {counts.SEND.right} of {goodJobs} right ones pass. We built the rules on
-              these chats, so this is not a final result.
-            </li>
-            <li>
-              It compares the chat with the records. If the agent misunderstood the customer and the
-              customer agreed, it sees no problem.
-            </li>
-            <li>It does not check advice, tone, or whether company rules were followed.</li>
-            <li>Vague words such as “my other card” go to a person, even when all is well.</li>
-            <li>
-              The chats are simulated, in English, from two AI models and two kinds of company. No
-              real company has used it yet.
-            </li>
-          </ul>
+          <p>
+            It compares the chat with the records, and nothing else. It can miss wrong jobs, and it
+            can stop good messages.
+          </p>
+          <p>
+            <a href="#/limits" className="text-accent underline underline-offset-2">
+              Limits and responsible use
+            </a>{' '}
+            says what it cannot see, and what happens when it is wrong.
+          </p>
         </Section>
 
         <Section title="Use of AI">

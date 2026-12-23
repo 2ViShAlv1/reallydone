@@ -106,19 +106,35 @@ To build the website data again: `uv run --env-file .env python scripts/build_de
 | `results/` | Every number we publish |
 | `web/` | The website |
 
-## Limits
+## Limits and responsible use
 
-- The checker is not yet measured on chats it has never seen. On 30 development chats it stopped 8
-  of 16 wrong jobs and let 14 of 14 right ones pass. We built the rules on these chats, so this is
-  not a final result.
-- It compares the chat with the records. If the agent misunderstood the customer and the customer
-  agreed, it sees no problem.
-- It does not check advice, tone, or whether company rules were followed.
-- Vague words such as "my other card" go to a person, even when all is well.
-- The chats are simulated, in English, from two older AI models and two kinds of company. No real
-  company has used it yet. Researchers have also reported that some of the benchmark's tasks are
-  faulty.
-- Gift card balances are not checked, because the returned records do not show them.
+**How good it is.** The checker is not yet measured on chats it has never seen. On 30 development
+chats it stopped 8 of 16 wrong jobs and let 14 of 14 right ones pass. We built the rules on these
+chats, so this is not a final result.
+
+**What it cannot see.** Wrong advice, a rude tone, broken company rules, and mistakes that leave no
+trace in the records. If the agent misunderstood the customer and the customer agreed, it sees no
+problem. Gift card balances are not checked, because the returned records do not show them.
+
+**When it is wrong.** A good message that is stopped makes the customer wait. A mistake that is
+missed tells the customer that all is well when it is not.
+
+**People stay in control.** Unsure cases go to a person, also vague words such as "my other card".
+So does every error in the check itself. ReallyDone never changes or undoes anything in the
+company's system.
+
+**Privacy.** All customers in the demo are simulated. The chat text goes to a language model, so
+before real use, hide personal data first or run a model on your own computers.
+
+**The test data.** Simulated chats, in English, from two older AI models and two kinds of company.
+No real company has used ReallyDone yet. Researchers have also reported that some of the benchmark's
+tasks are faulty.
+
+**A risk score that did not help.** We trained a small model to let some unsure messages out without
+a person. On development chats it was hardly better than guessing (AUROC 0.57, where 0.5 is a coin
+flip), and of 6 unsure messages 0 were about a job done right. It is built in but switched off
+(`use_risk_score` in `config/policy.yaml`). The numbers are in
+[`results/risk.json`](results/risk.json).
 
 ## Use of AI
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Demo } from './pages/Demo'
 import { HowItWorks } from './pages/HowItWorks'
+import { Limits } from './pages/Limits'
 import { Results } from './pages/Results'
 import { TryIt } from './pages/TryIt'
 
@@ -9,6 +10,7 @@ const PAGES = [
   { path: '#/try', name: 'Try it', Page: TryIt },
   { path: '#/results', name: 'Results', Page: Results },
   { path: '#/how', name: 'How it works', Page: HowItWorks },
+  { path: '#/limits', name: 'Limits', Page: Limits },
 ]
 
 const currentPage = () => PAGES.find((page) => page.path === window.location.hash) ?? PAGES[0]
