@@ -162,6 +162,9 @@ def test_addresses(text, expected):
         ("card ending in 0000", "credit_card_9513926", None),  # no such card on file
         ("gift_card_7091239", "gift_card_7091239", True),
         ("gift_card_7091239", "gift_card_1", False),
+        ("7091239", "gift_card_7091239", True),  # an id without its kind
+        ("7091239", "credit_card_4421486", False),
+        ("1234567", "gift_card_7091239", None),
         ("gift card with $1500 on it", "gift_card_7091239", True),
         ("the usual one", "gift_card_7091239", None),
         ("original payment method", "gift_card_7091239", True),

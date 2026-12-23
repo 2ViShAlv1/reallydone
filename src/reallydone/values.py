@@ -152,8 +152,8 @@ def same_payment(text: str, used: str, customer: Record, original: str | None) -
     if was_said("original", text):
         return None if original is None else used == original
     methods: dict[str, Record] = customer.get("payment_methods") or {}
-    # "ending in 6437". An amount such as $1500 is not a card number.
-    for digits in re.findall(r"(?<![\d$.,])\d{4}\b", text):
+    # "ending in 6437", or an id without its kind. An amount such as $1500 is not a card number.
+    for digits in re.findall(r"(?<![\d$.,])\d{4,}\b", text):
         # Some agents quote the first digits of the id instead of the card's last four.
         named = [
             key

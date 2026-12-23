@@ -270,7 +270,13 @@ def distance(checks: list[ValueCheck]) -> tuple[int, int]:
 
 
 def same_id(stated: str | None, actual: str) -> bool:
-    return stated is None or words(stated) == words(actual)  # "w123" is "#W123"
+    return stated is None or bare_id(stated) == bare_id(actual)
+
+
+def bare_id(text: str) -> str:
+    """ "#W123", "w123" and "123" are the same order. Booking ids such as "ABC123" stay whole."""
+    text = words(text)
+    return text[1:] if text.startswith("w") and text[1:].isdecimal() else text
 
 
 def fits_record(item: Asked, change: Change) -> bool:
@@ -392,7 +398,7 @@ def without_repeats(requests: list[RequestItem]) -> list[RequestItem]:
     unique: dict[str, RequestItem] = {}
     for request in requests:
         params = json.dumps(request.params, sort_keys=True).lower()
-        key = f"{request.action} {words(request.entity_id or '')} {params}"
+        key = f"{request.action} {bare_id(request.entity_id or '')} {params}"
         # Keep the confirmed one, because a missing change matters more there.
         if key not in unique or unique[key].state == "asked":
             unique[key] = request

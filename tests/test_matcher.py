@@ -190,8 +190,14 @@ def test_a_request_without_id_is_unsure_when_two_records_fit():
     assert statuses([ask(entity=None)], [fact(), fact(entity="XYZ789")]) == ["UNSURE"]
 
 
-def test_ids_are_compared_without_hash_and_case():
-    assert statuses([ask("return_items", "w1", items="lamp")], returned(LAMP)) == ["DONE"]
+@pytest.mark.parametrize("said", ["#W1", "w1", "1"])
+def test_an_order_id_fits_with_or_without_its_prefix(said):
+    assert statuses([ask("return_items", said, items="lamp")], returned(LAMP)) == ["DONE"]
+
+
+@pytest.mark.parametrize("said", ["2", "123", "W123"])
+def test_a_part_of_an_id_is_not_the_id(said):
+    assert statuses([ask(entity=said)], [fact(entity="ABC123")]) == ["MISSING", "UNREQUESTED"]
 
 
 @pytest.mark.parametrize("kind", ["request", "claim"])
