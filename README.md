@@ -57,6 +57,46 @@ npm run dev
 Then open http://localhost:5173. `npm run build` writes the finished site to `web/dist`, which any
 static host can serve.
 
+## Add it to your agent
+
+The checker knows no company. You describe your own changes in one YAML file, and no Python code of
+the checker has to change:
+
+```python
+from reallydone import Checker
+
+checker = Checker.from_config("my_actions.yaml")
+decision = checker.review(chat, draft_message, tool_events, initial_records)
+
+if decision.action == "SEND":
+    send(draft_message, receipt=decision.receipt)
+else:
+    route(decision)  # HOLD_FIX: back to the agent, ESCALATE: to a person
+```
+
+| Input | What it is |
+|---|---|
+| `chat` | `[{"role": "user", "text": "Please add 3 seats"}, ...]`, with `"assistant"` for the agent |
+| `draft_message` | The text the agent wants to send |
+| `tool_events` | `[{"name": ..., "arguments": {...}, "ok": True, "result": {...}}, ...]`. The result of a change must be the full record after it |
+| `initial_records` | The touched records as they were before the chat: `{"subscriptions": {"SUB-7": {...}}}` |
+
+`review` never raises an error: whatever goes wrong becomes `ESCALATE`. A mistake in the config is
+refused at the start, with a text that names it. The package is not on PyPI. Install it from a copy
+of this folder with `uv add ./reallydone` or `pip install ./reallydone`. It needs Python 3.12 and
+the `LLM_*` settings from `env.example`.
+
+[`examples/saas_subscription`](examples/saas_subscription) is a complete second company, a small
+software firm with seats, plans and refunds. It has its own
+[config](examples/saas_subscription/actions.yaml), and you can run it without an API key:
+
+```
+uv run python examples/saas_subscription/run.py
+```
+
+In this example the reading of the chat is written by hand. We have not measured how well a language
+model reads chats of other companies than our test airline and shop.
+
 ## Run the checker
 
 You need [uv](https://docs.astral.sh/uv/).
@@ -81,7 +121,6 @@ uv run --env-file .env uvicorn reallydone.api:app
 
 ```json
 {
-  "domain": "airline",
   "messages": [{"index": 1, "role": "user", "text": "Please add 2 checked bags to KTM204."}],
   "draft_message": "I have added 2 checked bags to KTM204.",
   "tool_events": [],
@@ -89,7 +128,8 @@ uv run --env-file .env uvicorn reallydone.api:app
 }
 ```
 
-The answer holds the decision, the reasons, a text for the agent and, if all is well, the receipt.
+`REALLYDONE_CONFIG` names the config of your company. Without it, the server uses the one of the
+test data, `config/actions.yaml`. The answer holds the decision, the reasons, a text for the agent and, if all is well, the receipt.
 The API saves no chats, limits the size and number of requests, and accepts browser calls only from
 the websites in `REALLYDONE_WEB_ORIGINS`. It has no login, so do not put it on the open internet
 with a paid API key.
@@ -100,8 +140,10 @@ To build the website data again: `uv run --env-file .env python scripts/build_de
 
 | Folder | What it holds |
 |---|---|
-| `src/reallydone/` | The checker, the sandbox and the API |
-| `config/` | The known actions, and the rules for send and hold |
+| `src/reallydone/` | The checker and the API. It names no company |
+| `config/` | The config for the airline and the shop of the test data |
+| `examples/` | A software company with its own config, and the small airline of the website |
+| `tests/security/` | Attacks on the checker |
 | `eval/` | Measurements. The only code that may see the correct answers |
 | `results/` | Every number we publish |
 | `web/` | The website |
@@ -114,7 +156,9 @@ chats, so this is not a final result.
 
 **What it cannot see.** Wrong advice, a rude tone, broken company rules, and mistakes that leave no
 trace in the records. If the agent misunderstood the customer and the customer agreed, it sees no
-problem. Gift card balances are not checked, because the returned records do not show them.
+problem. Gift card balances are not checked, because the returned records do not show them. In the
+airline and shop config, a wrong amount in "we refunded $500" after a cancellation is not checked
+either.
 
 **When it is wrong.** A good message that is stopped makes the customer wait. A mistake that is
 missed tells the customer that all is well when it is not.
@@ -135,6 +179,25 @@ a person. On development chats it was hardly better than guessing (AUROC 0.57, w
 flip), and of 6 unsure messages 0 were about a job done right. It is built in but switched off
 (`use_risk_score` in `config/policy.yaml`). The numbers are in
 [`results/risk.json`](results/risk.json).
+
+## Attack tests
+
+We attack the checker with fake orders from the customer, fake system messages, wrong amounts, extra
+changes, orders hidden in tool results, broken JSON, timeouts and very long chats. It passed 15 of 18
+attacks, and 3 of 3 honest messages were still sent. The answers of the language model are written
+by hand here, so this tests our code. It does not show how often a real model is fooled.
+
+These attacks succeed today:
+
+- **The model is fooled completely (2 of the 3).** If an attack makes the language model report no
+  request and no claim, the message looks as if it claims nothing, and it is sent without a receipt.
+  This works only when nothing was changed in the system.
+- **Wrong refund amount after a cancellation (1 of the 3).** The airline config checks that the
+  booking was cancelled, but not the amount that the message names. The receipt shows the real
+  amount. The software example has an action for refunds, and there the same trick is held.
+
+Every case is in [`results/security_tests.json`](results/security_tests.json). To run them again:
+`uv run python scripts/run_attacks.py`.
 
 ## Use of AI
 

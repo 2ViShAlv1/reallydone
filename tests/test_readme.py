@@ -18,6 +18,7 @@ def test_the_readme_repeats_the_saved_numbers():
     risk = result("risk.json")
     stopped = counts["HOLD_FIX"]["right"] + counts["ESCALATE"]["right"]
     right_jobs = counts["chats"] - counts["wrong_jobs"]
+    attacks = result("security_tests.json")
     for sentence in (
         f"We looked at {size['chats']:,} public test chats",
         f"In {size['wrong']} chats the agent did not",
@@ -30,5 +31,9 @@ def test_the_readme_repeats_the_saved_numbers():
         f"hardly better than guessing (AUROC {risk['dev_auroc']:.2f},",
         f"of {risk['dev']['unsure_and_stopped']} unsure messages "
         f"{risk['dev']['of_these_job_right']} were about a job done right",
+        f"It passed {attacks['passed']} of {attacks['attacks']} attacks, and "
+        f"{attacks['honest_messages_sent']} of {attacks['honest_messages']} honest messages",
+        f"(2 of the {len(attacks['succeeded'])})",
+        f"(1 of the {len(attacks['succeeded'])})",
     ):
         assert sentence in text

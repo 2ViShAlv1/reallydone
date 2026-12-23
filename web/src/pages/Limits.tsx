@@ -25,6 +25,11 @@ export function Limits() {
           <li>Mistakes that leave no trace in the records.</li>
           <li>A misunderstanding, if the customer agreed to the wrong thing.</li>
           <li>Gift card balances, because the returned records do not show them.</li>
+          <li>A wrong refund amount in a message about a cancelled booking or order.</li>
+          <li>
+            A false message, if someone tricks the language model into reporting nothing at all and
+            nothing was changed in the system.
+          </li>
         </Section>
 
         <Section title="What happens when it is wrong">
