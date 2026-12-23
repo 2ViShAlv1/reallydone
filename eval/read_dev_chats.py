@@ -36,8 +36,10 @@ def split_at_draft(chat: Conversation) -> tuple[list[Message], Message]:
     return [m for m in chat.messages if m.index < draft.index], draft
 
 
-def pick_chats(chats: list[Conversation], splits: dict[str, str]) -> list[Conversation]:
-    """The two demo chats, plus two others from each source. All from the dev split."""
+def pick_chats(
+    chats: list[Conversation], splits: dict[str, str], per_source: int = MORE_PER_SOURCE
+) -> list[Conversation]:
+    """The two demo chats, plus some others from each source. All from the dev split."""
     dev = {c.id: c for c in chats if splits[c.id] == "dev"}
     picked = [dev[chat_id] for chat_id in DEMO_CHATS]
     for source in sorted({(c.agent, c.domain) for c in dev.values()}):
@@ -48,7 +50,7 @@ def pick_chats(chats: list[Conversation], splits: dict[str, str]) -> list[Conver
             and c.id not in DEMO_CHATS
             and any(m.role == "assistant" and says_done(m.text) for m in c.messages)
         ]
-        picked += random.Random(f"{SEED}-{source}").sample(others, MORE_PER_SOURCE)
+        picked += random.Random(f"{SEED}-{source}").sample(others, per_source)
     return picked
 
 

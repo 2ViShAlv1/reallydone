@@ -30,10 +30,11 @@ def test_without_a_done_message_the_last_agent_message_is_the_draft():
 @pytest.mark.skipif(
     not (CONVERSATIONS_FILE.exists() and LABELS_FILE.exists()), reason="needs the data"
 )
-def test_only_ten_dev_chats_are_picked():
+@pytest.mark.parametrize(("per_source", "total"), [(2, 10), (7, 30)])
+def test_only_dev_chats_are_picked(per_source, total):
     splits = {chat_id: label["split"] for chat_id, label in load_labels().items()}
-    picked = pick_chats(load_conversations(), splits)
-    assert len({c.id for c in picked}) == 10
+    picked = pick_chats(load_conversations(), splits, per_source)
+    assert len({c.id for c in picked}) == total
     assert [c.id for c in picked[:2]] == DEMO_CHATS
     assert {splits[c.id] for c in picked} == {"dev"}
 
