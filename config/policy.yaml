@@ -35,7 +35,7 @@ wording:
     noun: exchange
     words: [exchange, exchanged]
   modify_order_items:
-    do: swap items in
+    do: change items in
     noun: item change
     words: [item, items, modify, modified, change, changed, swap]
   modify_order_address:

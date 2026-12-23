@@ -211,7 +211,7 @@ def summarise(reason: Situation | None, items: list[MatchItem], problems: list[s
         return "Every change the message lists is confirmed by the system."
     if reason == "unrequested_change":
         texts = [
-            f"Nobody asked to {describe(item)}, but it was changed."
+            f"Nobody asked to {describe(item)}, but the system shows that it was done."
             for item in having("UNREQUESTED")
         ]
     elif reason == "false_or_missing":

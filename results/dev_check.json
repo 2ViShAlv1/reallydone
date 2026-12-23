@@ -201,7 +201,7 @@
       ],
       "reason": "Every change the message lists is confirmed by the system.",
       "notes": [
-        "The agent refused to swap items in an order (items: Action Camera), but the message does not say so."
+        "The agent refused to change items in an order (items: Action Camera), but the message does not say so."
       ]
     },
     {
@@ -242,7 +242,7 @@
       "reason": "Every change the message lists is confirmed by the system.",
       "notes": [
         "The agent refused to change the payment method of an order, but the message does not say so.",
-        "The agent refused to swap items in an order, but the message does not say so."
+        "The agent refused to change items in an order, but the message does not say so."
       ]
     },
     {
