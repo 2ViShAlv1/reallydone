@@ -29,6 +29,9 @@ from reallydone.values import Record, Same
 Asked = RequestItem | ClaimItem
 RESULTS = {True: "same", False: "different", None: "unclear"}
 ITEM_ACTIONS = ("return_items", "exchange_items", "modify_order_items")
+# One wish with two names. Customers say "exchange" or "change", but the system picks the name
+# by whether the order was delivered. The item, its new version and the payment still decide.
+SWAP_ACTIONS = ("exchange_items", "modify_order_items")
 
 
 @cache
@@ -279,8 +282,12 @@ def bare_id(text: str) -> str:
     return text[1:] if text.startswith("w") and text[1:].isdecimal() else text
 
 
+def same_kind(one: str, other: str) -> bool:
+    return one == other or (one in SWAP_ACTIONS and other in SWAP_ACTIONS)
+
+
 def fits_record(item: Asked, change: Change) -> bool:
-    if item.action != change.action:
+    if not same_kind(item.action, change.action):
         return False
     # A certificate has no id of its own, and a customer cannot know the id of a new booking.
     if item.action == "send_certificate":

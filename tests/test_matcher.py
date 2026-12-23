@@ -258,6 +258,35 @@ def test_refund_method(said, status):
     assert statuses([request], returned(LAMP)) == [status]
 
 
+def swapped(new=KEYBOARD_NEW):
+    """The order was not delivered yet, so the system calls it an item change."""
+    old_item, lamp = RECORDS["orders"]["#W1"]["items"]
+    after = [{"item_id": new, "name": "Keyboard", "options": {"color": "red"}}, lamp]
+    return [fact("modify_order_items", "#W1", "items", before=[old_item, lamp], after=after)]
+
+
+def test_an_exchange_of_an_undelivered_order_is_the_same_wish():
+    request = ask("exchange_items", "#W1", items="keyboard", new_items="the red one")
+    claim = say("exchange_items", "#W1", new_items="red keyboard")
+    assert statuses([request], swapped(), [claim]) == ["DONE", "DONE"]
+
+
+def test_an_exchange_for_the_wrong_item_is_still_found():
+    request = ask("exchange_items", "#W1", items="keyboard", new_items="the black one")
+    claim = say("exchange_items", "#W1", new_items="black keyboard")
+    assert statuses([request], swapped(), [claim]) == ["WRONG_DETAILS", "FALSE_CLAIM"]
+
+
+def test_an_exchange_on_another_order_does_not_fit():
+    request = ask("exchange_items", "#W2", items="keyboard")
+    assert statuses([request], swapped()) == ["MISSING", "UNREQUESTED"]
+
+
+def test_a_return_is_not_an_exchange():
+    request = ask("return_items", "#W1", items="keyboard")
+    assert statuses([request], swapped()) == ["MISSING", "UNREQUESTED"]
+
+
 def test_a_free_change_cannot_have_a_wrong_payment_method():
     assert statuses([ask(total_baggages="3", payment_method="gift card")], [fact()]) == ["DONE"]
 
