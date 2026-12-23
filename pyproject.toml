@@ -2,7 +2,7 @@
 name = "reallydone"
 version = "0.1.0"
 description = "Checks an AI support agent's 'done' message against what really changed."
-readme = "REALLYDONE_BUILD_GUIDE.md"
+readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = "MIT"
 authors = [{ name = "Vishal Verma" }]
