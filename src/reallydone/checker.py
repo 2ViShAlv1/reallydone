@@ -21,6 +21,9 @@ def review(
     try:
         client = client or LLMClient(load_settings())
         extraction = extract(conversation.messages, draft_message, client)
+        if extraction.status == "failed":
+            # The details can hold a raw server error, which is nothing for a user to read.
+            return escalate("The language model gave no usable answer.")
         return judge(conversation, draft_message, initial_records, extraction)
     except Exception as error:  # whatever goes wrong, never send unchecked
         # Only the kind of error: its text could hold customer data.

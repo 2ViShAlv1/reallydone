@@ -95,7 +95,7 @@ class LLMClient:
     def __init__(
         self,
         settings: Settings,
-        cache_dir: Path = CACHE_DIR,
+        cache_dir: Path | None = CACHE_DIR,  # None saves nothing, for chats of real customers
         send: Sender = send_http,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -109,19 +109,22 @@ class LLMClient:
     def ask(self, system: str, prompt: str, schema: dict[str, Any], prompt_version: str) -> str:
         """Return the answer text, from disk when the same question was asked before."""
         file = self.cache_file(system, prompt, schema, prompt_version)
-        cached = read_cache(file)
+        cached = read_cache(file) if file else None
         if cached is not None:
             self.cache_hits += 1
             return cached
         build, read = PROVIDERS[self.settings.provider]
         answer = read(self.call(*build(self.settings, system, prompt, schema)))
-        model = self.settings.model
-        write_cache(file, {"model": model, "prompt_version": prompt_version, "answer": answer})
+        if file:
+            model = self.settings.model
+            write_cache(file, {"model": model, "prompt_version": prompt_version, "answer": answer})
         return answer
 
     def cache_file(
         self, system: str, prompt: str, schema: dict[str, Any], prompt_version: str
-    ) -> Path:
+    ) -> Path | None:
+        if self.cache_dir is None:
+            return None
         s = self.settings
         # The whole question is part of the name, so an edited prompt never finds an old answer.
         parts = [s.provider, s.base_url, s.model, s.json_mode, s.thinking]

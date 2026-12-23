@@ -275,6 +275,8 @@ def test_an_exchange_for_the_wrong_item_is_still_found():
     request = ask("exchange_items", "#W1", items="keyboard", new_items="the black one")
     claim = say("exchange_items", "#W1", new_items="black keyboard")
     assert statuses([request], swapped(), [claim]) == ["WRONG_DETAILS", "FALSE_CLAIM"]
+    [item, _] = run([request], swapped(), [claim])
+    assert f"{KEYBOARD_NEW} (red)" in [check.actual for check in item.checks]  # readable
 
 
 def test_an_exchange_on_another_order_does_not_fit():

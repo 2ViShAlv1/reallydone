@@ -272,3 +272,10 @@ def test_real_http_request_with_retry(tmp_path):
         server.server_close()
     assert int(waits[0]) == 3
     assert LocalServer.seen == [("/v1/chat/completions", f"Bearer {KEY}", "test-model")] * 2
+
+
+def test_without_a_cache_folder_nothing_is_saved_or_reused():
+    asked = LLMClient(settings(), None, send=FakeServer(gemini_reply(), gemini_reply()))
+    for _ in range(2):
+        ask(asked)
+    assert (asked.calls, asked.cache_hits) == (2, 0)

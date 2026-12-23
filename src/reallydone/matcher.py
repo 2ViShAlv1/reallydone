@@ -85,6 +85,11 @@ class World:
     def variants(self, item_id: str) -> dict[str, Record]:
         return next((product for product in self.products if item_id in product), {})
 
+    def item_label(self, item_id: str) -> str:
+        """The id with its options, because "3799046073" alone tells a person nothing."""
+        options = self.variants(item_id).get(item_id, {})
+        return f"{item_id} ({', '.join(map(str, options.values()))})" if options else item_id
+
 
 def build_world(records: InitialRecords, events: Iterable[ToolEvent]) -> World:
     """Product options are only in the catalogue answers that the agent looked up."""
@@ -192,7 +197,8 @@ def compare(param: str, stated: list[str], change: Change, world: World) -> tupl
         old, new = moved_items(change)
         check = item_is_among if param == "items" else new_item_is_among
         fits = [check(text, change, world) for text in stated]
-        return values.combine(fits), " + ".join(old if param == "items" else new)
+        shown = [world.item_label(item) for item in (old if param == "items" else new)]
+        return values.combine(fits), " + ".join(shown)
 
     if param == "added_baggages":
         before, after = change.before("total_baggages") or 0, change.after("total_baggages")

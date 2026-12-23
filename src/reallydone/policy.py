@@ -31,12 +31,18 @@ class Wording(StrictModel):
     words: list[str]
 
 
+class FactField(StrictModel):
+    name: str
+    show: list[str] = []  # for values with several parts: the parts a person needs to see
+
+
 class Policy(StrictModel):
     rules: list[Rule]
     may_stay_unclear: list[str]
     refusal_words: list[str]
     wording: dict[str, Wording]
     param_names: dict[str, str]
+    fact_fields: dict[str, FactField]
 
     @model_validator(mode="after")
     def never_send_a_problem(self) -> Self:
