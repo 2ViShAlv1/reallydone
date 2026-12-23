@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-page: #f3f5f7;
+  --color-surface: #ffffff;
+  --color-ink: #17212b;
+  --color-muted: #52606d;
+  --color-line: #d3dae0;
+  --color-accent: #1f4e79;
+  --color-accent-soft: #e6eef5;
+  /* Red only for HELD, green only for SENT. */
+  --color-held: #b42318;
+  --color-held-soft: #fcf0ee;
+  --color-sent: #17663a;
+  --color-sent-soft: #edf6f0;
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+  }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* The receipt comes out of a slot under the message, like from a till. */
+.receipt-slot {
+  overflow: hidden;
+  padding: 0 0.75rem 1rem;
+}
+.receipt-paper {
+  --tooth: 8px;
+  padding-bottom: calc(1.25rem + var(--tooth));
+  /* The teeth point down. */
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth)) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom /
+      calc(2 * var(--tooth)) var(--tooth) repeat-x;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt-paper {
+    animation: print 1.1s steps(22, end) both;
+  }
+  .message-in {
+    animation: message-in 0.2s ease-out both;
+  }
+}
+@keyframes print {
+  from {
+    transform: translateY(-101%);
+  }
+}
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
