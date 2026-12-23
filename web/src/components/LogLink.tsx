@@ -10,7 +10,7 @@ export function LogLink({ index, onLog, short }: Props) {
       type="button"
       onClick={() => onLog(index)}
       aria-label={`Show log line ${index}`}
-      className="shrink-0 self-start py-0.5 font-mono text-xs text-accent underline underline-offset-2 hover:text-ink"
+      className="shrink-0 self-start py-1 font-mono text-xs text-accent underline underline-offset-2 hover:text-ink"
     >
       {short ? `log ${index}` : `Log line ${index}`}
     </button>

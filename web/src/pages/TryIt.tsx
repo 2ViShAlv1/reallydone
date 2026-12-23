@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Choice } from '../components/Choice'
 import { ReviewBoard } from '../components/ReviewBoard'
 import { sandbox } from '../data'
@@ -15,6 +15,7 @@ export function TryIt() {
   const [scenarioId, setScenarioId] = useState(sandbox.scenarios[0].id)
   const [behaviour, setBehaviour] = useState<Behaviour>('forget')
   const [fixed, setFixed] = useState(false)
+  const board = useRef<HTMLDivElement>(null)
   const scenario = sandbox.scenarios.find((s) => s.id === scenarioId) ?? sandbox.scenarios[0]
   const { first, fixed: repaired } = scenario.runs[behaviour]
   const chat = fixed && repaired ? repaired : first
@@ -54,23 +55,28 @@ export function TryIt() {
         </div>
       </div>
 
-      <ReviewBoard key={`${scenarioId}-${behaviour}-${fixed}`} chat={chat} checked startAtDraft>
-        {repaired && !fixed && (
-          <button
-            type="button"
-            onClick={() => setFixed(true)}
-            className="mt-4 min-h-11 w-full rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-ink"
-          >
-            Let the agent fix it
-          </button>
-        )}
-        {first.decision === 'ESCALATE' && (
-          <p className="mt-4 text-sm leading-relaxed">
-            There is no button here on purpose. Undoing a change nobody asked for could do more harm,
-            so a person decides.
-          </p>
-        )}
-      </ReviewBoard>
+      <div ref={board} tabIndex={-1} role="group" aria-label="The check" className="outline-none">
+        <ReviewBoard key={`${scenarioId}-${behaviour}-${fixed}`} chat={chat} checked startAtDraft>
+          {repaired && !fixed && (
+            <button
+              type="button"
+              onClick={() => {
+                setFixed(true)
+                board.current?.focus({ preventScroll: true }) // this button is about to disappear
+              }}
+              className="mt-4 min-h-11 w-full rounded-md bg-accent px-4 py-2 font-medium text-white hover:bg-ink"
+            >
+              Let the agent fix it
+            </button>
+          )}
+          {first.decision === 'ESCALATE' && (
+            <p className="mt-4 text-sm leading-relaxed">
+              There is no button here on purpose. Undoing a change nobody asked for could do more harm,
+              so a person decides.
+            </p>
+          )}
+        </ReviewBoard>
+      </div>
     </>
   )
 }
