@@ -13,7 +13,6 @@ Situation = Literal[
     "not_readable",
     "unrequested_change",
     "false_or_missing",
-    "refusal_not_mentioned",
     "unsure",
     "nothing_claimed",
     "all_done",

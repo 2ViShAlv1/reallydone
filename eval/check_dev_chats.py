@@ -49,6 +49,7 @@ def as_row(chat: Conversation, result: Decision, job_was_right: bool) -> dict[st
         "decision_fits_label": (result.decision == "SEND") == job_was_right,
         "statuses": [item.status for item in result.items],
         "reason": result.summary,
+        "notes": result.notes,
     }
 
 
@@ -64,18 +65,6 @@ def count(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "right": right,
             "share_right": share(right, len(group)),
         }
-    # Holds without any wrong or missing change. They often fit the label only by chance, because
-    # the label does not look at what the message says about refusals.
-    refusals = [
-        row
-        for row in rows
-        if row["decision"] == "HOLD_FIX"
-        and not {"FALSE_CLAIM", "MISSING", "WRONG_DETAILS"} & set(row["statuses"])
-    ]
-    counts["holds_only_for_an_unmentioned_refusal"] = {
-        "chats": len(refusals),
-        "right": sum(row["decision_fits_label"] for row in refusals),
-    }
     stopped_wrong = counts["HOLD_FIX"]["right"] + counts["ESCALATE"]["right"]
     counts["share_of_wrong_jobs_stopped"] = share(stopped_wrong, wrong_jobs)
     return counts

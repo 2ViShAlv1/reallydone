@@ -165,4 +165,5 @@ class Decision(StrictModel):
     summary: str
     items: list[DecisionItem]
     fix_for_agent: str | None
+    notes: list[str] = []  # good to know, but no reason to stop the message
     receipt: Receipt | None

@@ -5,7 +5,6 @@ rules:
   - {when: not_readable, then: ESCALATE}
   - {when: unrequested_change, then: ESCALATE}  # undoing a change needs a human
   - {when: false_or_missing, then: HOLD_FIX}
-  - {when: refusal_not_mentioned, then: HOLD_FIX}  # only the message needs a fix
   - {when: unsure, then: ESCALATE}
   - {when: nothing_claimed, then: SEND}  # may send: there is nothing to check
   - {when: all_done, then: SEND}  # may send: with a receipt
@@ -14,6 +13,9 @@ rules:
 # Customers give a reason in their own words, while the system knows only two fixed texts.
 may_stay_unclear: [cancel_reason]
 
+# A refusal that the draft does not mention gives a note and never stops the message, because the
+# agent already told the customer in the chat. On 30 development chats, holding for it stopped
+# good messages and fitted the label mostly by chance.
 # A draft mentions a refusal if one sentence has a word for the action and one of these.
 refusal_words: [not, cannot, unable, "can't", "couldn't", "won't", "isn't", "wasn't",
                 "aren't", "weren't", "don't", "doesn't", unfortunately, however, impossible]

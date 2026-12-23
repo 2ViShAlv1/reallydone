@@ -98,19 +98,23 @@ def test_wrong_details_hold_and_name_both_values():
 
 
 @pytest.mark.parametrize(
-    ("draft", "decision"),
+    ("draft", "notes"),
     [
-        (DRAFT, "HOLD_FIX"),
-        ("I have added 3 bags. Your passenger list looks good.", "HOLD_FIX"),
-        ("I have added 3 bags. I can’t change the passenger.", "SEND"),
+        (DRAFT, 1),
+        ("I have added 3 bags. Your passenger list looks good.", 1),
+        ("I have added 3 bags. I can’t change the passenger.", 0),
     ],
 )
-def test_a_refusal_must_be_mentioned(draft, decision):
+def test_an_unmentioned_refusal_gives_a_note_and_does_not_hold(draft, notes):
     requests = [ASKED, ask("change_passengers", state="declined")]
     result = check(requests, [CLAIMED], [bags()], draft=draft)
-    assert result.decision == decision
-    if decision == "HOLD_FIX":
-        assert "Tell the customer that this was not done" in result.fix_for_agent
+    assert (result.decision, len(result.notes)) == ("SEND", notes)
+    assert all("refused to change the passengers" in note for note in result.notes)
+
+
+def test_a_draft_that_claims_a_refused_change_is_still_held():
+    result = check([ask("change_passengers", state="declined")], [say("change_passengers")])
+    assert result.decision == "HOLD_FIX"
 
 
 def test_unsure_escalates():
@@ -159,7 +163,7 @@ def test_every_action_and_param_has_a_wording():
     assert set(policy.param_names) == set(actions["params"])
 
 
-@pytest.mark.parametrize("index", range(5))
+@pytest.mark.parametrize("index", range(4))
 def test_a_policy_that_sends_a_problem_is_refused(index):
     sends, forgets = raw_policy(), raw_policy()
     sends["rules"][index]["then"] = "SEND"

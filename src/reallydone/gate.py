@@ -39,7 +39,7 @@ def decide(
 ) -> Decision:
     """Take the first rule of the policy that matches."""
     problems = reading_problems(extraction, facts)
-    happening = situations(extraction, items, draft, bool(problems))
+    happening = situations(extraction, items, bool(problems))
     rule = next((r for r in load_policy().rules if r.when in happening), None)
     decision: DecisionName = rule.then if rule else "ESCALATE"
     reason = rule.when if rule else None
@@ -48,9 +48,14 @@ def decide(
         receipt = make_receipt(chat.id, draft, [(describe(i), i) for i in items])
     return Decision(
         decision=decision,
-        summary=summarise(reason, items, problems, draft),
+        summary=summarise(reason, items, problems),
         items=[as_decision_item(item) for item in items],
-        fix_for_agent=fix_text(items, draft) if decision == "HOLD_FIX" else None,
+        fix_for_agent=fix_text(items) if decision == "HOLD_FIX" else None,
+        notes=[
+            f"The agent refused to {describe(item)}, but the message does not say so."
+            for item in items
+            if hides_refusal(item, draft)
+        ],
         receipt=receipt,
     )
 
@@ -79,16 +84,13 @@ def reading_problems(extraction: Extraction, facts: list[Fact]) -> list[str]:
     return problems
 
 
-def situations(
-    extraction: Extraction, items: list[MatchItem], draft: str, unreadable: bool
-) -> set[Situation]:
+def situations(extraction: Extraction, items: list[MatchItem], unreadable: bool) -> set[Situation]:
     """Everything that is true about this message. The policy decides what matters first."""
     statuses = {item.status for item in items}
     found: dict[Situation, bool] = {
         "not_readable": unreadable,
         "unrequested_change": "UNREQUESTED" in statuses,
         "false_or_missing": bool(statuses & {"FALSE_CLAIM", "MISSING", "WRONG_DETAILS"}),
-        "refusal_not_mentioned": any(hides_refusal(item, draft) for item in items),
         "unsure": "UNSURE" in statuses,
         "nothing_claimed": not extraction.claims,
         "all_done": bool(items) and statuses <= {"DONE", "DECLINED"},
@@ -195,9 +197,7 @@ def as_decision_item(item: MatchItem) -> DecisionItem:
     )
 
 
-def summarise(
-    reason: Situation | None, items: list[MatchItem], problems: list[str], draft: str
-) -> str:
+def summarise(reason: Situation | None, items: list[MatchItem], problems: list[str]) -> str:
     """One or two sentences per problem that led to the decision."""
 
     def having(*statuses: str) -> list[MatchItem]:
@@ -208,7 +208,7 @@ def summarise(
     if reason == "nothing_claimed":
         return "The message does not say that anything was changed."
     if reason == "all_done":
-        return "Everything the message says is confirmed by the system."
+        return "Every change the message lists is confirmed by the system."
     if reason == "unrequested_change":
         texts = [
             f"Nobody asked to {describe(item)}, but it was changed."
@@ -223,12 +223,6 @@ def summarise(
             for item in having("MISSING", "WRONG_DETAILS")
             if (item.action, item.entity_id) not in told  # do not say the same thing twice
         ]
-    elif reason == "refusal_not_mentioned":
-        texts = [
-            f"The agent refused to {describe(item)}, but the message does not say so."
-            for item in items
-            if hides_refusal(item, draft)
-        ]
     elif reason == "unsure":
         texts = [f"Not certain: {describe(item)}. {reason_for(item)}" for item in having("UNSURE")]
     else:
@@ -236,7 +230,7 @@ def summarise(
     return " ".join(texts)
 
 
-def fix_text(items: list[MatchItem], draft: str) -> str:
+def fix_text(items: list[MatchItem]) -> str:
     """Tell the agent what to repair. It never asks for a change the customer did not confirm."""
     steps: list[str] = []
     to_do = [item for item in items if item.status in ("MISSING", "WRONG_DETAILS")]
@@ -252,6 +246,4 @@ def fix_text(items: list[MatchItem], draft: str) -> str:
     for item in items:
         if item.status == "FALSE_CLAIM" and (item.action, item.entity_id) not in covered:
             steps.append(f"Remove from the message that this is done: {describe(item)}.")
-        elif hides_refusal(item, draft):
-            steps.append(f"Tell the customer that this was not done: {describe(item)}.")
     return " ".join([*steps, "Then check the message again."])

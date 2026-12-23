@@ -41,11 +41,5 @@ def test_counts():
     assert counts["share_of_wrong_jobs_stopped"] == 0.5
 
 
-def test_holds_for_a_refusal_are_counted_apart():
-    rows = [as_row(chat(), decision("HOLD_FIX"), False) for _ in range(2)]
-    rows[0]["statuses"], rows[1]["statuses"] = ["DONE", "DECLINED"], ["DECLINED", "MISSING"]
-    assert count(rows)["holds_only_for_an_unmentioned_refusal"] == {"chats": 1, "right": 1}
-
-
 def test_no_chats_give_no_share():
     assert count([])["SEND"]["share_right"] is None
