@@ -71,6 +71,14 @@ def test_gemini_request_and_answer(tmp_path):
     assert body["generationConfig"]["temperature"] == 0
     text_format = {"mimeType": "APPLICATION_JSON", "schema": SCHEMA}
     assert body["generationConfig"]["responseFormat"] == {"text": text_format}
+    assert "thinkingConfig" not in body["generationConfig"]
+
+
+def test_thinking_level_is_sent_to_gemini(tmp_path):
+    server = FakeServer(gemini_reply())
+    ask(client(tmp_path, server, thinking="medium"))
+    config = server.requests[0][2]["generationConfig"]
+    assert config["thinkingConfig"] == {"thinkingLevel": "MEDIUM"}
 
 
 def test_openai_request_and_answer(tmp_path):
@@ -105,6 +113,7 @@ def test_other_prompt_version_or_model_is_a_new_question(tmp_path):
         (client(tmp_path, FakeServer(gemini_reply("new"))), {"prompt": "other"}),
         (client(tmp_path, FakeServer(gemini_reply("new"))), {"version": "2"}),
         (client(tmp_path, FakeServer(gemini_reply("new")), model="other"), {}),
+        (client(tmp_path, FakeServer(gemini_reply("new")), thinking="high"), {}),
     ]:
         assert ask(c, **question) == "new"
 
@@ -205,6 +214,8 @@ def test_settings_from_environment():
     loaded = load_settings({"LLM_MODEL": "m", "LLM_API_KEY": "k", "LLM_BASE_URL": ""})
     assert (loaded.provider, loaded.max_calls) == ("gemini", 100)
     assert loaded.base_url == llm.DEFAULT_URLS["gemini"]
+    assert loaded.thinking == ""
+    assert load_settings({"LLM_MODEL": "m", "LLM_THINKING": "low"}).thinking == "low"
 
 
 @pytest.mark.parametrize(
@@ -214,6 +225,8 @@ def test_settings_from_environment():
         {"LLM_MODEL": "m", "LLM_PROVIDER": "unknown"},
         {"LLM_MODEL": "m", "LLM_MAX_CALLS_PER_RUN": "many"},
         {"LLM_MODEL": "m", "LLM_JSON_MODE": "xml"},
+        {"LLM_MODEL": "m", "LLM_THINKING": "a lot"},
+        {"LLM_MODEL": "m", "LLM_THINKING": "low", "LLM_PROVIDER": "openai"},
     ],
 )
 def test_wrong_settings_are_refused(env):

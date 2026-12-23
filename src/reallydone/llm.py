@@ -27,6 +27,7 @@ DEFAULT_URLS = {
     "openai": "https://api.openai.com/v1",
 }
 TIMEOUT_SECONDS = 60
+THINKING_LEVELS = ("", "minimal", "low", "medium", "high")  # "" is the model's own default
 RETRY_WAITS = (2, 4, 8, 16, 32)  # together just over one minute, the usual rate limit window
 LONGEST_WAIT = 60
 
@@ -46,6 +47,7 @@ class Settings:
     base_url: str
     max_calls: int = 100
     json_mode: str = "schema"
+    thinking: str = ""
 
 
 def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
@@ -53,10 +55,15 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
     provider = env.get("LLM_PROVIDER") or "gemini"
     json_mode = env.get("LLM_JSON_MODE") or "schema"
     max_calls = env.get("LLM_MAX_CALLS_PER_RUN") or "100"
+    thinking = env.get("LLM_THINKING") or ""
     if provider not in DEFAULT_URLS:
         raise LLMError(f"LLM_PROVIDER must be one of {sorted(DEFAULT_URLS)}")
     if json_mode not in ("schema", "object"):
         raise LLMError("LLM_JSON_MODE must be 'schema' or 'object'")
+    if thinking not in THINKING_LEVELS:
+        raise LLMError("LLM_THINKING must be empty, minimal, low, medium or high")
+    if thinking and provider != "gemini":
+        raise LLMError("LLM_THINKING works only with LLM_PROVIDER=gemini")
     if not max_calls.isdecimal():
         raise LLMError("LLM_MAX_CALLS_PER_RUN must be a whole number")
     if not env.get("LLM_MODEL"):
@@ -68,6 +75,7 @@ def load_settings(env: Mapping[str, str] = os.environ) -> Settings:
         base_url=(env.get("LLM_BASE_URL") or DEFAULT_URLS[provider]).rstrip("/"),
         max_calls=int(max_calls),
         json_mode=json_mode,
+        thinking=thinking,
     )
 
 
@@ -116,7 +124,7 @@ class LLMClient:
     ) -> Path:
         s = self.settings
         # The whole question is part of the name, so an edited prompt never finds an old answer.
-        parts = [s.provider, s.base_url, s.model, s.json_mode]
+        parts = [s.provider, s.base_url, s.model, s.json_mode, s.thinking]
         key = json.dumps([*parts, prompt_version, system, prompt, schema], sort_keys=True)
         return self.cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()}.json"
 
@@ -184,13 +192,16 @@ def gemini_request(
 ) -> tuple[str, dict[str, str], dict[str, Any]]:
     if not settings.api_key:
         raise LLMError("LLM_API_KEY is not set. See env.example")
+    config: dict[str, Any] = {
+        "temperature": 0,
+        "responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}},
+    }
+    if settings.thinking:
+        config["thinkingConfig"] = {"thinkingLevel": settings.thinking.upper()}
     body = {
         "systemInstruction": {"parts": [{"text": system}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0,
-            "responseFormat": {"text": {"mimeType": "APPLICATION_JSON", "schema": schema}},
-        },
+        "generationConfig": config,
     }
     url = f"{settings.base_url}/models/{settings.model}:generateContent"
     # The key goes in a header and not in the URL, because URLs end up in logs.
