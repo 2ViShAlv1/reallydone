@@ -102,3 +102,67 @@ class Extraction(StrictModel):
     requests: list[RequestItem]
     claims: list[ClaimItem]
     problems: list[str]  # why the status is not "ok"
+
+
+Status = Literal[
+    "DONE",  # a real change fits the request (or supports the claim)
+    "WRONG_DETAILS",  # the right change on the right record, but a stated value is different
+    "MISSING",  # confirmed, but no such change exists
+    "DECLINED",  # the agent said no, and nothing changed
+    "UNSURE",  # not enough information to compare
+    "UNREQUESTED",  # a real change that no request explains
+    "FALSE_CLAIM",  # the draft says it is done, but no change supports it
+]
+DecisionName = Literal["SEND", "HOLD_FIX", "ESCALATE"]
+
+
+class ValueCheck(StrictModel):
+    """One value from the chat, compared with the value in the system."""
+
+    param: str
+    stated: str
+    actual: str
+    result: Literal["same", "different", "unclear"]
+
+
+class MatchItem(StrictModel):
+    """The status of one request, one claim or one unexplained change."""
+
+    kind: Literal["request", "claim", "change"]
+    action: str
+    entity_id: str | None
+    params: dict[str, str | list[str]]
+    status: Status
+    checks: list[ValueCheck]
+    facts: list[Fact]  # the change it was compared with, empty when there is none
+    note: str | None = None  # why it is UNSURE, when the checks do not say it
+
+
+class DecisionItem(StrictModel):
+    """A MatchItem in words. For an unrequested change, request and claim are both None."""
+
+    request: str | None
+    claim: str | None
+    status: Status
+    reason: str
+    evidence_event: int | None  # ToolEvent.index of the last call behind the change
+
+
+class ReceiptLine(StrictModel):
+    text: str  # what was asked
+    changes: list[Fact]  # the proof
+    not_compared: list[str]  # stated values we could not compare, so nobody is misled
+
+
+class Receipt(StrictModel):
+    conversation_id: str
+    message_sha256: str  # ties the receipt to exactly this message
+    lines: list[ReceiptLine]
+
+
+class Decision(StrictModel):
+    decision: DecisionName
+    summary: str
+    items: list[DecisionItem]
+    fix_for_agent: str | None
+    receipt: Receipt | None

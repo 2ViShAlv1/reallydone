@@ -1,0 +1,100 @@
+# When to send, hold or escalate. The first rule that matches wins. No match means ESCALATE.
+# The situations are explained in src/reallydone/gate.py. Code refuses to load a policy that
+# sends a message in any situation other than the two marked "may send".
+rules:
+  - {when: not_readable, then: ESCALATE}
+  - {when: unrequested_change, then: ESCALATE}  # undoing a change needs a human
+  - {when: false_or_missing, then: HOLD_FIX}
+  - {when: refusal_not_mentioned, then: HOLD_FIX}  # only the message needs a fix
+  - {when: unsure, then: ESCALATE}
+  - {when: nothing_claimed, then: SEND}  # may send: there is nothing to check
+  - {when: all_done, then: SEND}  # may send: with a receipt
+
+# Values that may stay unclear without stopping the message. The receipt names them.
+# Customers give a reason in their own words, while the system knows only two fixed texts.
+may_stay_unclear: [cancel_reason]
+
+# A draft mentions a refusal if one sentence has a word for the action and one of these.
+refusal_words: [not, cannot, unable, "can't", "couldn't", "won't", "isn't", "wasn't",
+                "aren't", "weren't", "don't", "doesn't", unfortunately, however, impossible]
+
+# Texts for people. `do` completes "The customer asked to ...", `noun` completes "No ... exists".
+wording:
+  cancel_order:
+    do: cancel
+    noun: cancellation
+    words: [cancel, cancelled, canceled, cancellation]
+  return_items:
+    do: return items from
+    noun: return
+    words: [return, returned, refund]
+  exchange_items:
+    do: exchange items from
+    noun: exchange
+    words: [exchange, exchanged]
+  modify_order_items:
+    do: swap items in
+    noun: item change
+    words: [item, items, modify, modified, change, changed, swap]
+  modify_order_address:
+    do: change the delivery address of
+    noun: address change
+    words: [address]
+  modify_order_payment:
+    do: change the payment method of
+    noun: payment change
+    words: [payment]
+  modify_user_address:
+    do: change the address in
+    noun: address change
+    words: [address]
+  book_flight:
+    do: make
+    noun: new booking
+    words: [book, booked, booking, reservation, flight]
+  cancel_flight:
+    do: cancel
+    noun: cancellation
+    words: [cancel, cancelled, canceled, cancellation]
+  change_flights:
+    do: change the flights of
+    noun: flight change
+    words: [flight, flights, date, dates]
+  change_cabin:
+    do: change the cabin of
+    noun: cabin change
+    words: [cabin, class, economy, business, upgrade, downgrade]
+  update_baggage:
+    do: change the checked bags of
+    noun: baggage change
+    words: [bag, bags, baggage, luggage]
+  change_passengers:
+    do: change the passengers of
+    noun: passenger change
+    words: [passenger, passengers, name, traveler, traveller]
+  send_certificate:
+    do: send a travel certificate to
+    noun: certificate
+    words: [certificate, voucher, compensation]
+  other:
+    do: do something we cannot check on
+    noun: such change
+    words: []  # we do not know the subject, so any refusal in the draft counts
+
+# How each param is shown, for example "(checked bags in total: 3)"
+param_names:
+  added_baggages: checked bags to add
+  address: address
+  amount: amount
+  cabin: cabin
+  cancel_reason: reason
+  destination: to
+  flight_type: type
+  flights: flights
+  insurance: insurance
+  items: items
+  new_items: new items
+  origin: from
+  passengers: passengers
+  payment_method: payment
+  total_baggages: checked bags in total
