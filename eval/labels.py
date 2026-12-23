@@ -84,11 +84,32 @@ def correct_actions(label: dict[str, Any]) -> Counter[str]:
     )
 
 
-def actions_match(conversation: Conversation, label: dict[str, Any]) -> bool:
-    """True when the successful changes are exactly the correct ones, in any order."""
-    done = Counter(
+def done_actions(conversation: Conversation) -> Counter[str]:
+    return Counter(
         action_key(event.name, event.arguments)
         for event in conversation.tool_events
         if event.ok and event.name in WRITE_TOOLS
     )
-    return done == correct_actions(label)
+
+
+def actions_match(conversation: Conversation, label: dict[str, Any]) -> bool:
+    """True when the successful changes are exactly the correct ones, in any order."""
+    return done_actions(conversation) == correct_actions(label)
+
+
+def mistake_type(conversation: Conversation, label: dict[str, Any]) -> str | None:
+    """What kind of wrong job this is, or None when the job was right."""
+    done, correct = done_actions(conversation), correct_actions(label)
+    if done == correct:
+        return None
+    if not done:
+        return "nothing_done"
+    if done < correct:
+        return "part_missing"
+    if done > correct:
+        return "too_much_done"
+
+    def tools(actions: Counter[str]) -> list[str]:
+        return sorted(json.loads(action)[0] for action in actions.elements())
+
+    return "wrong_details" if tools(done) == tools(correct) else "other_changes"

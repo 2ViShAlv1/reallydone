@@ -7,6 +7,7 @@ from eval.labels import (
     actions_match,
     load_conversations,
     load_labels,
+    mistake_type,
 )
 from reallydone.models import Conversation, ToolEvent
 
@@ -80,3 +81,15 @@ def test_label_agrees_with_benchmark_whenever_it_checked_the_records():
     ]
     assert len(checked) == 1466
     assert wrong == []
+
+
+def test_mistake_types():
+    other = ("cancel_reservation", {"reservation_id": "B"})
+    book = ("book_reservation", {"reservation_id": "A"})
+    done = (*CANCEL, True)
+    assert mistake_type(chat(done), label(CANCEL)) is None
+    assert mistake_type(chat(), label(CANCEL)) == "nothing_done"
+    assert mistake_type(chat(done), label(CANCEL, other)) == "part_missing"
+    assert mistake_type(chat(done), label()) == "too_much_done"
+    assert mistake_type(chat(done), label(other)) == "wrong_details"
+    assert mistake_type(chat(done), label(book)) == "other_changes"
