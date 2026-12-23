@@ -60,7 +60,7 @@ actions:
     fields: [address]
 
   modify_order_payment:
-    about: change how one order is paid
+    about: change how one shop order is paid (never for a flight booking)
     params: [payment_method]
     tool: modify_pending_order_payment
     record: orders

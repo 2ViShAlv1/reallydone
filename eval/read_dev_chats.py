@@ -58,7 +58,7 @@ def cell(value: object) -> str:
 
 def show_params(params: dict[str, str | list[str]]) -> str:
     return "; ".join(
-        f"{name} = {', '.join(value) if isinstance(value, list) else value}"
+        f"{name} = {' + '.join(value) if isinstance(value, list) else value}"
         for name, value in params.items()
     )
 
@@ -99,7 +99,7 @@ def main() -> int:
     REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
     REPORT_FILE.write_text("\n\n---\n\n".join(report), "utf-8", newline="\n")
     print({status: statuses.count(status) for status in sorted(set(statuses))})
-    print(f"model: {client.settings.model}")
+    print(f"model: {client.settings.model}, thinking: {client.settings.thinking or 'default'}")
     print(f"new LLM calls: {client.calls}, answers from disk: {client.cache_hits}")
     print(f"Full chats next to the results: {REPORT_FILE}")
     return 1 if "failed" in statuses else 0

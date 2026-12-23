@@ -2,7 +2,7 @@ import pytest
 
 from eval.labels import CONVERSATIONS_FILE, LABELS_FILE, load_conversations, load_labels
 from eval.read_dev_chats import DEMO_CHATS, as_table, pick_chats, split_at_draft
-from reallydone.models import Conversation, Extraction, Message
+from reallydone.models import Conversation, Extraction, Message, RequestItem
 
 
 def chat(*texts):
@@ -36,6 +36,20 @@ def test_only_ten_dev_chats_are_picked():
     assert len({c.id for c in picked}) == 10
     assert [c.id for c in picked[:2]] == DEMO_CHATS
     assert {splits[c.id] for c in picked} == {"dev"}
+
+
+def test_two_items_stay_apart_when_an_item_has_a_comma_itself():
+    item = RequestItem(
+        id="r1",
+        action="exchange_items",
+        entity_id=None,
+        params={"new_items": ["white, full size", "black"]},
+        state="confirmed",
+        quote="q",
+        message_index=1,
+    )
+    result = Extraction(status="ok", requests=[item], claims=[], problems=[])
+    assert "new_items = white, full size + black" in as_table(result)
 
 
 def test_failed_result_is_shown_with_its_problem():
