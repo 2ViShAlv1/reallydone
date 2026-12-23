@@ -171,12 +171,13 @@ company's system.
 before real use, hide personal data first or run a model on your own computers.
 
 **The test data.** Simulated chats, in English, from two older AI models and two kinds of company.
-No real company has used ReallyDone yet. Researchers have also reported that some of the benchmark's
-tasks are faulty.
+No real company has used ReallyDone yet. Researchers have also reported flaws in the benchmark
+itself ([arXiv 2603.03116](https://arxiv.org/abs/2603.03116)).
 
 **A risk score that did not help.** We trained a small model to let some unsure messages out without
 a person. On development chats it was hardly better than guessing (AUROC 0.57, where 0.5 is a coin
-flip), and of 6 unsure messages 0 were about a job done right. It is built in but switched off
+flip). The language model had read 40 development chats, the 30 above and 10 more. Of the 6 unsure
+messages in these 40 chats, 0 were about a job done right. The score is built in but switched off
 (`use_risk_score` in `config/policy.yaml`). The numbers are in
 [`results/risk.json`](results/risk.json).
 

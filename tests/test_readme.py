@@ -29,8 +29,11 @@ def test_the_readme_repeats_the_saved_numbers():
         f"wrong jobs and let {counts['SEND']['right']} of {right_jobs} right ones pass",
         f"uses {dev['model']} only to read",
         f"hardly better than guessing (AUROC {risk['dev_auroc']:.2f},",
-        f"of {risk['dev']['unsure_and_stopped']} unsure messages "
-        f"{risk['dev']['of_these_job_right']} were about a job done right",
+        f"had read {risk['dev']['chats_read']} development chats, the {counts['chats']} above and "
+        f"{risk['dev']['chats_read'] - counts['chats']} more",
+        f"Of the {risk['dev']['unsure_and_stopped']} unsure messages in these "
+        f"{risk['dev']['chats_read']} chats, {risk['dev']['of_these_job_right']} were about a job "
+        "done right",
         f"It passed {attacks['passed']} of {attacks['attacks']} attacks, and "
         f"{attacks['honest_messages_sent']} of {attacks['honest_messages']} honest messages",
         f"(2 of the {len(attacks['succeeded'])})",
