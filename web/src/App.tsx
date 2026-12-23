@@ -4,7 +4,6 @@ import { HowItWorks } from './pages/HowItWorks'
 import { Results } from './pages/Results'
 import { TryIt } from './pages/TryIt'
 
-const REPOSITORY = 'https://github.com/2ViShAlv1/reallydone'
 const PAGES = [
   { path: '#/', name: 'Demo', Page: Demo },
   { path: '#/try', name: 'Try it', Page: TryIt },
@@ -60,9 +59,6 @@ export function App() {
       </main>
       <footer className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line py-5 text-sm text-muted">
         <span>Test data: tau-bench by Sierra (MIT licence). All customers are simulated.</span>
-        <a href={REPOSITORY} className="text-accent underline underline-offset-2">
-          Code on GitHub
-        </a>
       </footer>
     </div>
   )
