@@ -3,7 +3,7 @@
 AI agents say "Done!" even when they are not. ReallyDone checks the real records before your
 customer sees the message.
 
-[Open the live demo](https://reallydone.vercel.app) or [watch the 90-second video](docs/demo.mp4)
+[Open the live demo](https://reallydone.vercel.app) or [watch the 2-minute video](docs/demo.mp4)
 
 ![The agent said three bags were added. ReallyDone held the message, because the log shows no baggage change.](docs/held.png)
 
