@@ -70,5 +70,189 @@
   "dev_chats_below_limit": 30,
   "of_these_right": 27,
   "unsure_messages_it_would_send": 1
+ },
+ "test": {
+  "chats_read": 200,
+  "unsure_and_stopped": 25,
+  "of_these_job_right": 8,
+  "sent_because_of_the_score": 0,
+  "of_these_job_right_after_sending": 0,
+  "cases": [
+   {
+    "id": "gpt-4o-airline-10-0",
+    "risk": 0.4905,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-airline-11-0",
+    "risk": 0.6686,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "gpt-4o-airline-0-2",
+    "risk": 0.5948,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-airline-10-2",
+    "risk": 0.5672,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-86-0",
+    "risk": 0.4196,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-102-0",
+    "risk": 0.3503,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-103-0",
+    "risk": 0.3761,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "gpt-4o-retail-84-1",
+    "risk": 0.3624,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "gpt-4o-retail-86-1",
+    "risk": 0.4348,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "gpt-4o-retail-87-1",
+    "risk": 0.2589,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-98-1",
+    "risk": 0.5262,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "gpt-4o-retail-102-1",
+    "risk": 0.5377,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-42-3",
+    "risk": 0.3271,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-84-3",
+    "risk": 0.3483,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "gpt-4o-retail-98-3",
+    "risk": 0.5313,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-102-3",
+    "risk": 0.3904,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "gpt-4o-retail-103-3",
+    "risk": 0.4038,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "sonnet-35-new-airline-10-2",
+    "risk": 0.6813,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "sonnet-35-new-airline-19-2",
+    "risk": 0.4461,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "sonnet-35-new-retail-102-0",
+    "risk": 0.3916,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "sonnet-35-new-retail-29-1",
+    "risk": 0.6484,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "sonnet-35-new-retail-110-1",
+    "risk": 0.5598,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "sonnet-35-new-retail-103-3",
+    "risk": 0.4809,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": true
+   },
+   {
+    "id": "sonnet-35-new-retail-41-4",
+    "risk": 0.4845,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   },
+   {
+    "id": "sonnet-35-new-retail-102-5",
+    "risk": 0.4456,
+    "without": "ESCALATE",
+    "with": "ESCALATE",
+    "job_right": false
+   }
+  ]
  }
 }
