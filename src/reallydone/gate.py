@@ -19,6 +19,7 @@ from reallydone.models import (
 )
 from reallydone.policy import Situation, load_policy
 from reallydone.receipt import make_receipt
+from reallydone.risk import features, load_model, score
 
 RECORD_NOUNS = {
     "orders": "order",
@@ -36,14 +37,23 @@ def decide(
     extraction: Extraction,
     facts: list[Fact],
     items: list[MatchItem],
+    use_risk: bool | None = None,
 ) -> Decision:
-    """Take the first rule of the policy that matches."""
+    """Take the first rule of the policy that matches. `use_risk` None means as the policy says."""
     problems = reading_problems(extraction, facts)
     happening = situations(extraction, items, bool(problems))
     rule = next((r for r in load_policy().rules if r.when in happening), None)
     decision: DecisionName = rule.then if rule else "ESCALATE"
     reason = rule.when if rule else None
     receipt: Receipt | None = None
+    notes: list[str] = []
+    if use_risk is None:
+        use_risk = load_policy().use_risk_score
+    if use_risk and only_unsure(happening):
+        risk, limit = score(features(chat, draft), load_model()), load_model().limit
+        if risk < limit:
+            decision = "SEND"
+            notes.append(f"Sent although not certain: risk {risk:.2f} is below {limit:.2f}.")
     if decision == "SEND" and reason == "all_done":
         receipt = make_receipt(chat.id, draft, [(describe(i), i) for i in items])
     return Decision(
@@ -51,7 +61,8 @@ def decide(
         summary=summarise(reason, items, problems),
         items=[as_decision_item(item) for item in items],
         fix_for_agent=fix_text(items) if decision == "HOLD_FIX" else None,
-        notes=[
+        notes=notes
+        + [
             f"The agent refused to {describe(item)}, but the message does not say so."
             for item in items
             if hides_refusal(item, draft)
@@ -96,6 +107,11 @@ def situations(extraction: Extraction, items: list[MatchItem], unreadable: bool)
         "all_done": bool(items) and statuses <= {"DONE", "DECLINED"},
     }
     return {situation for situation, is_true in found.items() if is_true}
+
+
+def only_unsure(happening: set[Situation]) -> bool:
+    """Any other problem rules the risk score out, whatever the order of the policy rules."""
+    return "unsure" in happening and happening <= {"unsure", "nothing_claimed"}
 
 
 def hides_refusal(item: MatchItem, draft: str) -> bool:

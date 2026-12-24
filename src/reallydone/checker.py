@@ -35,9 +35,10 @@ def judge(
     draft_message: str,
     initial_records: InitialRecords,
     extraction: Extraction,
+    use_risk: bool | None = None,
 ) -> Decision:
     """The part without AI: compare what was read with what really changed, and decide."""
     facts = read_facts(conversation, initial_records)
     readable = [fact for fact in facts if fact.evidence != "unreadable"]
     items = match(extraction, readable, build_world(initial_records, conversation.tool_events))
-    return decide(conversation, draft_message, extraction, facts, items)
+    return decide(conversation, draft_message, extraction, facts, items, use_risk)

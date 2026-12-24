@@ -201,12 +201,18 @@ def build_sandbox() -> dict[str, Any]:
 def build_results() -> dict[str, Any]:
     problem = json.loads((RESULTS_DIR / "problem_size.json").read_text("utf-8"))
     dev = json.loads((RESULTS_DIR / "dev_check.json").read_text("utf-8"))
+    risk = json.loads((RESULTS_DIR / "risk.json").read_text("utf-8"))
     return {
         "problem_size": {
             key: problem[key] for key in ("source", "done_rule", "main_label", "by_actions_match")
         }
         | {"by_agent_and_domain": problem["by_agent_and_domain"]},
         "dev_check": {key: dev[key] for key in ("source", "model", "counts")},
+        "risk": {
+            "dev_auroc": risk["dev_auroc"],
+            "dev": {key: value for key, value in risk["dev"].items() if key != "cases"},
+            "text_model_check": risk["text_model_check"],
+        },
     }
 
 

@@ -1,0 +1,162 @@
+{
+ "version": "1",
+ "limit": 0.0,
+ "intercept": -0.298081,
+ "features": {
+  "customer_messages": {
+   "mean": 6.034443,
+   "spread": 1.947346,
+   "weight": -0.319535
+  },
+  "customer_words": {
+   "mean": 131.144661,
+   "spread": 59.569309,
+   "weight": 0.321623
+  },
+  "customer_questions": {
+   "mean": 2.102181,
+   "spread": 1.77426,
+   "weight": -0.104177
+  },
+  "agent_refusals": {
+   "mean": 1.322618,
+   "spread": 1.252481,
+   "weight": 0.174401
+  },
+  "draft_words": {
+   "mean": 71.89093,
+   "spread": 26.67835,
+   "weight": 0.082374
+  },
+  "draft_amounts": {
+   "mean": 1.188289,
+   "spread": 1.323253,
+   "weight": 0.117401
+  },
+  "lookups": {
+   "mean": 5.95178,
+   "spread": 2.405976,
+   "weight": 0.378014
+  },
+  "changes": {
+   "mean": 1.536165,
+   "spread": 0.82763,
+   "weight": -0.239354
+  },
+  "kinds_of_change": {
+   "mean": 1.249139,
+   "spread": 0.489777,
+   "weight": 0.266711
+  },
+  "failed_calls": {
+   "mean": 0.366246,
+   "spread": 0.651914,
+   "weight": -0.469013
+  },
+  "failed_changes": {
+   "mean": 0.145809,
+   "spread": 0.460223,
+   "weight": 0.684235
+  },
+  "repeated_calls": {
+   "mean": 0.091848,
+   "spread": 0.396095,
+   "weight": 0.162854
+  }
+ },
+ "training_tasks": [
+  "airline-1",
+  "airline-13",
+  "airline-15",
+  "airline-16",
+  "airline-17",
+  "airline-2",
+  "airline-20",
+  "airline-22",
+  "airline-23",
+  "airline-24",
+  "airline-25",
+  "airline-26",
+  "airline-27",
+  "airline-28",
+  "airline-29",
+  "airline-30",
+  "airline-32",
+  "airline-33",
+  "airline-37",
+  "airline-39",
+  "airline-40",
+  "airline-45",
+  "airline-46",
+  "airline-47",
+  "airline-48",
+  "airline-8",
+  "airline-9",
+  "retail-100",
+  "retail-101",
+  "retail-106",
+  "retail-107",
+  "retail-108",
+  "retail-11",
+  "retail-112",
+  "retail-113",
+  "retail-114",
+  "retail-12",
+  "retail-13",
+  "retail-14",
+  "retail-15",
+  "retail-16",
+  "retail-17",
+  "retail-18",
+  "retail-19",
+  "retail-23",
+  "retail-30",
+  "retail-31",
+  "retail-32",
+  "retail-33",
+  "retail-34",
+  "retail-35",
+  "retail-39",
+  "retail-40",
+  "retail-43",
+  "retail-44",
+  "retail-49",
+  "retail-5",
+  "retail-50",
+  "retail-51",
+  "retail-52",
+  "retail-53",
+  "retail-54",
+  "retail-55",
+  "retail-56",
+  "retail-57",
+  "retail-58",
+  "retail-6",
+  "retail-60",
+  "retail-61",
+  "retail-62",
+  "retail-63",
+  "retail-69",
+  "retail-7",
+  "retail-70",
+  "retail-71",
+  "retail-72",
+  "retail-74",
+  "retail-76",
+  "retail-77",
+  "retail-78",
+  "retail-79",
+  "retail-8",
+  "retail-80",
+  "retail-81",
+  "retail-9",
+  "retail-90",
+  "retail-91",
+  "retail-92",
+  "retail-93",
+  "retail-94",
+  "retail-95",
+  "retail-96",
+  "retail-99"
+ ]
+}

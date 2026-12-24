@@ -15,6 +15,7 @@ def test_the_readme_repeats_the_saved_numbers():
     size = result("problem_size.json")["by_actions_match"]
     dev = result("dev_check.json")
     counts = dev["counts"]
+    risk = result("risk.json")
     stopped = counts["HOLD_FIX"]["right"] + counts["ESCALATE"]["right"]
     right_jobs = counts["chats"] - counts["wrong_jobs"]
     for sentence in (
@@ -26,5 +27,8 @@ def test_the_readme_repeats_the_saved_numbers():
         f"On {counts['chats']} development chats it stopped {stopped} of {counts['wrong_jobs']} "
         f"wrong jobs and let {counts['SEND']['right']} of {right_jobs} right ones pass",
         f"uses {dev['model']} only to read",
+        f"hardly better than guessing (AUROC {risk['dev_auroc']:.2f},",
+        f"of {risk['dev']['unsure_and_stopped']} unsure messages "
+        f"{risk['dev']['of_these_job_right']} were about a job done right",
     ):
         assert sentence in text
