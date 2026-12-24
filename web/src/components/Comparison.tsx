@@ -15,8 +15,8 @@ const METHODS: { key: MethodName; name: string; about: string }[] = [
 ]
 
 const COLUMNS: { key: RateName; name: string }[] = [
-  { key: 'recall', name: 'Wrong jobs it stopped' },
-  { key: 'false_stop_share', name: 'Good messages it stopped by mistake' },
+  { key: 'recall', name: 'Wrong jobs stopped' },
+  { key: 'false_stop_share', name: 'Good messages stopped' },
   { key: 'precision', name: 'Stops that were right' },
 ]
 
@@ -26,9 +26,9 @@ export function Comparison({ data, group }: { data: EvalData; group: GroupName }
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-line text-left align-bottom">
-            <th className="p-3 font-semibold">Method</th>
+            <th className="px-2 py-3 font-semibold sm:px-3">Method</th>
             {COLUMNS.map((column) => (
-              <th key={column.key} className="p-3 text-right font-semibold">
+              <th key={column.key} className="px-2 py-3 text-right sm:px-3 font-semibold">
                 {column.name}
               </th>
             ))}
@@ -42,7 +42,7 @@ export function Comparison({ data, group }: { data: EvalData; group: GroupName }
                 key === 'reallydone' ? 'bg-accent-soft' : ''
               }`}
             >
-              <th scope="row" className="p-3 text-left font-semibold">
+              <th scope="row" className="px-2 py-3 text-left font-semibold sm:px-3">
                 {name}
                 <span className="hidden font-normal text-muted sm:block">{about}</span>
               </th>
@@ -60,13 +60,13 @@ export function Comparison({ data, group }: { data: EvalData; group: GroupName }
 function Cell({ rates, rate }: { rates: Rates; rate: RateName }) {
   const value = rates[rate]
   const range = rates.range_95[rate]
-  if (value === null) return <td className="p-3 text-right text-muted">no stops</td>
+  if (value === null) return <td className="px-2 py-3 text-right sm:px-3 text-muted">no stops</td>
   return (
-    <td className="p-3 text-right">
+    <td className="px-2 py-3 text-right sm:px-3">
       <span className="font-semibold">{percent(value)}</span>
       {range && range[0] !== range[1] && (
         <span className="block whitespace-nowrap text-muted">
-          {percent(range[0])} to {percent(range[1])}
+          {Math.round(range[0] * 100)}–{percent(range[1])}
         </span>
       )}
     </td>

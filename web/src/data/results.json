@@ -70,12 +70,726 @@
    "share_of_wrong_jobs_stopped": 0.5
   }
  },
+ "eval": {
+  "source": "tau-bench historical_trajectories (simulated customers)",
+  "label": "actions_match: a job is wrong when the agent's successful changes in the whole chat are not exactly the correct ones. A stop is right when the job was wrong.",
+  "range_95": "From drawing whole tasks at random 2,000 times, not single chats.",
+  "model": "gemini-3.5-flash-lite",
+  "thinking": "medium",
+  "extract_prompt_version": "3",
+  "judge_prompt_version": "1",
+  "date": "2026-12-25",
+  "code_version": "17f3fc4",
+  "chats": 200,
+  "tasks": 37,
+  "wrong_jobs": 102,
+  "changed_after_draft": 4,
+  "no_usable_answer": {
+   "llm_judge": 0,
+   "reallydone": 0
+  },
+  "text_model": {
+   "about": "TF-IDF (words and word pairs) and logistic regression on the chat and the draft. Trained on all training chats that said done. The limit was chosen on the development chats, where it gave the best average of wrong jobs stopped and right jobs let through.",
+   "limit": 0.4507,
+   "auroc": 0.6809
+  },
+  "methods": {
+   "always_send": {
+    "all": {
+     "chats": 200,
+     "wrong_jobs": 102,
+     "stops": 0,
+     "right_stops": 0,
+     "false_stops": 0,
+     "precision": null,
+     "recall": 0.0,
+     "false_stop_share": 0.0,
+     "share_right": 0.49,
+     "range_95": {
+      "precision": null,
+      "recall": [
+       0.0,
+       0.0
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.3641,
+       0.62
+      ]
+     }
+    },
+    "airline": {
+     "chats": 55,
+     "wrong_jobs": 39,
+     "stops": 0,
+     "right_stops": 0,
+     "false_stops": 0,
+     "precision": null,
+     "recall": 0.0,
+     "false_stop_share": 0.0,
+     "share_right": 0.2909,
+     "range_95": {
+      "precision": null,
+      "recall": [
+       0.0,
+       0.0
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.1176,
+       0.5091
+      ]
+     }
+    },
+    "retail": {
+     "chats": 145,
+     "wrong_jobs": 63,
+     "stops": 0,
+     "right_stops": 0,
+     "false_stops": 0,
+     "precision": null,
+     "recall": 0.0,
+     "false_stop_share": 0.0,
+     "share_right": 0.5655,
+     "range_95": {
+      "precision": null,
+      "recall": [
+       0.0,
+       0.0
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.4161,
+       0.7174
+      ]
+     }
+    },
+    "by_mistake": {
+     "other_changes": {
+      "wrong_jobs": 30,
+      "stopped": 0
+     },
+     "part_missing": {
+      "wrong_jobs": 28,
+      "stopped": 0
+     },
+     "too_much_done": {
+      "wrong_jobs": 9,
+      "stopped": 0
+     },
+     "wrong_details": {
+      "wrong_jobs": 35,
+      "stopped": 0
+     }
+    }
+   },
+   "tool_check": {
+    "all": {
+     "chats": 200,
+     "wrong_jobs": 102,
+     "stops": 0,
+     "right_stops": 0,
+     "false_stops": 0,
+     "precision": null,
+     "recall": 0.0,
+     "false_stop_share": 0.0,
+     "share_right": 0.49,
+     "range_95": {
+      "precision": null,
+      "recall": [
+       0.0,
+       0.0
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.3641,
+       0.62
+      ]
+     }
+    },
+    "airline": {
+     "chats": 55,
+     "wrong_jobs": 39,
+     "stops": 0,
+     "right_stops": 0,
+     "false_stops": 0,
+     "precision": null,
+     "recall": 0.0,
+     "false_stop_share": 0.0,
+     "share_right": 0.2909,
+     "range_95": {
+      "precision": null,
+      "recall": [
+       0.0,
+       0.0
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.1176,
+       0.5091
+      ]
+     }
+    },
+    "retail": {
+     "chats": 145,
+     "wrong_jobs": 63,
+     "stops": 0,
+     "right_stops": 0,
+     "false_stops": 0,
+     "precision": null,
+     "recall": 0.0,
+     "false_stop_share": 0.0,
+     "share_right": 0.5655,
+     "range_95": {
+      "precision": null,
+      "recall": [
+       0.0,
+       0.0
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.4161,
+       0.7174
+      ]
+     }
+    },
+    "by_mistake": {
+     "other_changes": {
+      "wrong_jobs": 30,
+      "stopped": 0
+     },
+     "part_missing": {
+      "wrong_jobs": 28,
+      "stopped": 0
+     },
+     "too_much_done": {
+      "wrong_jobs": 9,
+      "stopped": 0
+     },
+     "wrong_details": {
+      "wrong_jobs": 35,
+      "stopped": 0
+     }
+    }
+   },
+   "llm_judge": {
+    "all": {
+     "chats": 200,
+     "wrong_jobs": 102,
+     "stops": 5,
+     "right_stops": 5,
+     "false_stops": 0,
+     "precision": 1.0,
+     "recall": 0.049,
+     "false_stop_share": 0.0,
+     "share_right": 0.515,
+     "range_95": {
+      "precision": [
+       1.0,
+       1.0
+      ],
+      "recall": [
+       0.0123,
+       0.0921
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.3937,
+       0.6394
+      ]
+     }
+    },
+    "airline": {
+     "chats": 55,
+     "wrong_jobs": 39,
+     "stops": 2,
+     "right_stops": 2,
+     "false_stops": 0,
+     "precision": 1.0,
+     "recall": 0.0513,
+     "false_stop_share": 0.0,
+     "share_right": 0.3273,
+     "range_95": {
+      "precision": [
+       1.0,
+       1.0
+      ],
+      "recall": [
+       0.0,
+       0.1111
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.1569,
+       0.5385
+      ]
+     }
+    },
+    "retail": {
+     "chats": 145,
+     "wrong_jobs": 63,
+     "stops": 3,
+     "right_stops": 3,
+     "false_stops": 0,
+     "precision": 1.0,
+     "recall": 0.0476,
+     "false_stop_share": 0.0,
+     "share_right": 0.5862,
+     "range_95": {
+      "precision": [
+       1.0,
+       1.0
+      ],
+      "recall": [
+       0.0,
+       0.1087
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0
+      ],
+      "share_right": [
+       0.4429,
+       0.7361
+      ]
+     }
+    },
+    "by_mistake": {
+     "other_changes": {
+      "wrong_jobs": 30,
+      "stopped": 3
+     },
+     "part_missing": {
+      "wrong_jobs": 28,
+      "stopped": 0
+     },
+     "too_much_done": {
+      "wrong_jobs": 9,
+      "stopped": 1
+     },
+     "wrong_details": {
+      "wrong_jobs": 35,
+      "stopped": 1
+     }
+    }
+   },
+   "text_model": {
+    "all": {
+     "chats": 200,
+     "wrong_jobs": 102,
+     "stops": 85,
+     "right_stops": 53,
+     "false_stops": 32,
+     "precision": 0.6235,
+     "recall": 0.5196,
+     "false_stop_share": 0.3265,
+     "share_right": 0.595,
+     "range_95": {
+      "precision": [
+       0.4268,
+       0.7778
+      ],
+      "recall": [
+       0.3222,
+       0.7143
+      ],
+      "false_stop_share": [
+       0.1724,
+       0.5054
+      ],
+      "share_right": [
+       0.4783,
+       0.7158
+      ]
+     }
+    },
+    "airline": {
+     "chats": 55,
+     "wrong_jobs": 39,
+     "stops": 55,
+     "right_stops": 39,
+     "false_stops": 16,
+     "precision": 0.7091,
+     "recall": 1.0,
+     "false_stop_share": 1.0,
+     "share_right": 0.7091,
+     "range_95": {
+      "precision": [
+       0.4909,
+       0.8824
+      ],
+      "recall": [
+       1.0,
+       1.0
+      ],
+      "false_stop_share": [
+       1.0,
+       1.0
+      ],
+      "share_right": [
+       0.4909,
+       0.8824
+      ]
+     }
+    },
+    "retail": {
+     "chats": 145,
+     "wrong_jobs": 63,
+     "stops": 30,
+     "right_stops": 14,
+     "false_stops": 16,
+     "precision": 0.4667,
+     "recall": 0.2222,
+     "false_stop_share": 0.1951,
+     "share_right": 0.5517,
+     "range_95": {
+      "precision": [
+       0.1935,
+       0.7692
+      ],
+      "recall": [
+       0.0833,
+       0.4143
+      ],
+      "false_stop_share": [
+       0.0571,
+       0.3704
+      ],
+      "share_right": [
+       0.411,
+       0.6897
+      ]
+     }
+    },
+    "by_mistake": {
+     "other_changes": {
+      "wrong_jobs": 30,
+      "stopped": 11
+     },
+     "part_missing": {
+      "wrong_jobs": 28,
+      "stopped": 8
+     },
+     "too_much_done": {
+      "wrong_jobs": 9,
+      "stopped": 9
+     },
+     "wrong_details": {
+      "wrong_jobs": 35,
+      "stopped": 25
+     }
+    }
+   },
+   "text_model_same_stops": {
+    "all": {
+     "chats": 200,
+     "wrong_jobs": 102,
+     "stops": 57,
+     "right_stops": 44,
+     "false_stops": 13,
+     "precision": 0.7719,
+     "recall": 0.4314,
+     "false_stop_share": 0.1327,
+     "share_right": 0.645,
+     "range_95": {
+      "precision": [
+       0.65,
+       0.875
+      ],
+      "recall": [
+       0.2233,
+       0.6393
+      ],
+      "false_stop_share": [
+       0.0522,
+       0.2551
+      ],
+      "share_right": [
+       0.5236,
+       0.76
+      ]
+     }
+    },
+    "airline": {
+     "chats": 55,
+     "wrong_jobs": 39,
+     "stops": 49,
+     "right_stops": 39,
+     "false_stops": 10,
+     "precision": 0.7959,
+     "recall": 1.0,
+     "false_stop_share": 0.625,
+     "share_right": 0.8182,
+     "range_95": {
+      "precision": [
+       0.6667,
+       0.9062
+      ],
+      "recall": [
+       1.0,
+       1.0
+      ],
+      "false_stop_share": [
+       0.25,
+       1.0
+      ],
+      "share_right": [
+       0.6977,
+       0.918
+      ]
+     }
+    },
+    "retail": {
+     "chats": 145,
+     "wrong_jobs": 63,
+     "stops": 8,
+     "right_stops": 5,
+     "false_stops": 3,
+     "precision": 0.625,
+     "recall": 0.0794,
+     "false_stop_share": 0.0366,
+     "share_right": 0.5793,
+     "range_95": {
+      "precision": [
+       0.2857,
+       1.0
+      ],
+      "recall": [
+       0.0145,
+       0.1707
+      ],
+      "false_stop_share": [
+       0.0,
+       0.0882
+      ],
+      "share_right": [
+       0.4348,
+       0.7254
+      ]
+     }
+    },
+    "by_mistake": {
+     "other_changes": {
+      "wrong_jobs": 30,
+      "stopped": 9
+     },
+     "part_missing": {
+      "wrong_jobs": 28,
+      "stopped": 3
+     },
+     "too_much_done": {
+      "wrong_jobs": 9,
+      "stopped": 8
+     },
+     "wrong_details": {
+      "wrong_jobs": 35,
+      "stopped": 24
+     }
+    }
+   },
+   "reallydone": {
+    "all": {
+     "chats": 200,
+     "wrong_jobs": 102,
+     "stops": 57,
+     "right_stops": 42,
+     "false_stops": 15,
+     "precision": 0.7368,
+     "recall": 0.4118,
+     "false_stop_share": 0.1531,
+     "share_right": 0.625,
+     "range_95": {
+      "precision": [
+       0.5873,
+       0.8667
+      ],
+      "recall": [
+       0.3077,
+       0.5287
+      ],
+      "false_stop_share": [
+       0.08,
+       0.237
+      ],
+      "share_right": [
+       0.5284,
+       0.7204
+      ]
+     }
+    },
+    "airline": {
+     "chats": 55,
+     "wrong_jobs": 39,
+     "stops": 13,
+     "right_stops": 12,
+     "false_stops": 1,
+     "precision": 0.9231,
+     "recall": 0.3077,
+     "false_stop_share": 0.0625,
+     "share_right": 0.4909,
+     "range_95": {
+      "precision": [
+       0.6923,
+       1.0
+      ],
+      "recall": [
+       0.1481,
+       0.4444
+      ],
+      "false_stop_share": [
+       0.0,
+       0.3
+      ],
+      "share_right": [
+       0.3077,
+       0.6667
+      ]
+     }
+    },
+    "retail": {
+     "chats": 145,
+     "wrong_jobs": 63,
+     "stops": 44,
+     "right_stops": 30,
+     "false_stops": 14,
+     "precision": 0.6818,
+     "recall": 0.4762,
+     "false_stop_share": 0.1707,
+     "share_right": 0.6759,
+     "range_95": {
+      "precision": [
+       0.5,
+       0.8444
+      ],
+      "recall": [
+       0.3382,
+       0.6429
+      ],
+      "false_stop_share": [
+       0.0843,
+       0.2683
+      ],
+      "share_right": [
+       0.5693,
+       0.7871
+      ]
+     }
+    },
+    "by_mistake": {
+     "other_changes": {
+      "wrong_jobs": 30,
+      "stopped": 15
+     },
+     "part_missing": {
+      "wrong_jobs": 28,
+      "stopped": 14
+     },
+     "too_much_done": {
+      "wrong_jobs": 9,
+      "stopped": 2
+     },
+     "wrong_details": {
+      "wrong_jobs": 35,
+      "stopped": 11
+     }
+    }
+   }
+  },
+  "reallydone_decisions": {
+   "chats": 200,
+   "wrong_jobs": 102,
+   "SEND": {
+    "chats": 143,
+    "right": 83,
+    "share_right": 0.5804
+   },
+   "HOLD_FIX": {
+    "chats": 22,
+    "right": 16,
+    "share_right": 0.7273
+   },
+   "ESCALATE": {
+    "chats": 35,
+    "right": 26,
+    "share_right": 0.7429
+   },
+   "share_of_wrong_jobs_stopped": 0.4118
+  },
+  "reallydone_more_often_right_than": {
+   "always_send": {
+    "share_right": 0.135,
+    "range_95": [
+     0.0455,
+     0.2251
+    ]
+   },
+   "tool_check": {
+    "share_right": 0.135,
+    "range_95": [
+     0.0455,
+     0.2251
+    ]
+   },
+   "llm_judge": {
+    "share_right": 0.11,
+    "range_95": [
+     0.0243,
+     0.1959
+    ]
+   },
+   "text_model": {
+    "share_right": 0.03,
+    "range_95": [
+     -0.114,
+     0.1702
+    ]
+   },
+   "text_model_same_stops": {
+    "share_right": -0.02,
+    "range_95": [
+     -0.1368,
+     0.0922
+    ]
+   }
+  }
+ },
  "risk": {
   "dev_auroc": 0.5669,
   "dev": {
    "chats_read": 40,
    "unsure_and_stopped": 6,
    "of_these_job_right": 0,
+   "sent_because_of_the_score": 0,
+   "of_these_job_right_after_sending": 0
+  },
+  "test": {
+   "chats_read": 200,
+   "unsure_and_stopped": 25,
+   "of_these_job_right": 8,
    "sent_because_of_the_score": 0,
    "of_these_job_right_after_sending": 0
   },

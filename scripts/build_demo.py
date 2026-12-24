@@ -208,15 +208,20 @@ def build_results() -> dict[str, Any]:
     problem = json.loads((RESULTS_DIR / "problem_size.json").read_text("utf-8"))
     dev = json.loads((RESULTS_DIR / "dev_check.json").read_text("utf-8"))
     risk = json.loads((RESULTS_DIR / "risk.json").read_text("utf-8"))
+    test = json.loads((RESULTS_DIR / "eval.json").read_text("utf-8"))
     return {
         "problem_size": {
             key: problem[key] for key in ("source", "done_rule", "main_label", "by_actions_match")
         }
         | {"by_agent_and_domain": problem["by_agent_and_domain"]},
         "dev_check": {key: dev[key] for key in ("source", "model", "counts")},
+        "eval": {key: value for key, value in test.items() if key != "rows"},
         "risk": {
             "dev_auroc": risk["dev_auroc"],
-            "dev": {key: value for key, value in risk["dev"].items() if key != "cases"},
+            **{
+                part: {key: value for key, value in risk[part].items() if key != "cases"}
+                for part in ("dev", "test")
+            },
             "text_model_check": risk["text_model_check"],
         },
     }

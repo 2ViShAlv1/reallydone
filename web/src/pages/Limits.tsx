@@ -2,21 +2,18 @@ import type { ReactNode } from 'react'
 import { count, demo, results } from '../data'
 
 export function Limits() {
-  const { counts } = results.dev_check
-  const { dev, text_model_check: textModel } = results.risk
-  const stopped = counts.HOLD_FIX.right + counts.ESCALATE.right
-  const goodJobs = counts.chats - counts.wrong_jobs
-  const goodStopped = goodJobs - counts.SEND.right
+  const { dev, test, text_model_check: textModel } = results.risk
+  const all = results.eval.methods.reallydone.all
   return (
     <div className="max-w-4xl">
       <h1 className="text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-tight">
         Limits and responsible use
       </h1>
       <p className="mt-4 max-w-3xl text-lg leading-relaxed">
-        On {counts.chats} development chats, ReallyDone stopped {stopped} of {counts.wrong_jobs}{' '}
-        wrong jobs. The other {counts.wrong_jobs - stopped} went through. It stopped {goodStopped} of{' '}
-        {goodJobs} good messages. We built the rules on these chats, so expect weaker results on new
-        ones. That test is not finished yet.
+        On {all.chats} chats it had never seen, ReallyDone stopped {all.right_stops} of{' '}
+        {all.wrong_jobs} wrong jobs. The other {all.wrong_jobs - all.right_stops} went through. It
+        also stopped {all.false_stops} of {all.chats - all.wrong_jobs} good messages by mistake. It is
+        an extra check, not a guarantee.
       </p>
 
       <div className="mt-10 grid gap-x-12 gap-y-10 md:grid-cols-2">
@@ -84,9 +81,10 @@ export function Limits() {
             </p>
             <p>
               Of {dev.unsure_and_stopped} unsure messages in {dev.chats_read} development chats,{' '}
-              {dev.of_these_job_right} were about a job done right. A stronger model that reads the wording would have sent{' '}
-              {textModel.unsure_messages_it_would_send} of them. So the score is switched off, and
-              people decide.
+              {dev.of_these_job_right} were about a job done right. A stronger model that reads the
+              wording would have sent {textModel.unsure_messages_it_would_send} of them. In the
+              final test the score would have sent {test.sent_because_of_the_score} of{' '}
+              {test.unsure_and_stopped} unsure messages. So it is switched off, and people decide.
             </p>
           </div>
         </section>

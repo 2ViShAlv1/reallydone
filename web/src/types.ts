@@ -86,6 +86,13 @@ interface DecisionCount {
   right: number
 }
 
+interface RiskCheck {
+  chats_read: number
+  unsure_and_stopped: number
+  of_these_job_right: number
+  sent_because_of_the_score: number
+}
+
 export interface ResultsData {
   problem_size: {
     source: string
@@ -97,7 +104,8 @@ export interface ResultsData {
   eval: EvalData
   risk: {
     dev_auroc: number
-    dev: { chats_read: number; unsure_and_stopped: number; of_these_job_right: number }
+    dev: RiskCheck
+    test: RiskCheck
     text_model_check: { unsure_messages_it_would_send: number }
   }
   dev_check: {

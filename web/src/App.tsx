@@ -61,6 +61,12 @@ export function App() {
       </main>
       <footer className="flex flex-wrap gap-x-6 gap-y-1 border-t border-line py-5 text-sm text-muted">
         <span>Test data: tau-bench by Sierra (MIT licence). All customers are simulated.</span>
+        <a
+          href="https://github.com/2ViShAlv1/reallydone"
+          className="text-accent underline underline-offset-2"
+        >
+          Code on GitHub
+        </a>
       </footer>
     </div>
   )
