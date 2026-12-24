@@ -1,5 +1,6 @@
 import pytest
 
+from eval.company import Conversation
 from eval.labels import (
     CONVERSATIONS_FILE,
     LABELS_FILE,
@@ -9,7 +10,7 @@ from eval.labels import (
     load_labels,
     mistake_type,
 )
-from reallydone.models import Conversation, ToolEvent
+from reallydone.models import ToolEvent
 
 
 def chat(*calls):

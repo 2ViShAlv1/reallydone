@@ -97,7 +97,7 @@ export interface ResultsData {
   eval: EvalData
   risk: {
     dev_auroc: number
-    dev: { unsure_and_stopped: number; of_these_job_right: number }
+    dev: { chats_read: number; unsure_and_stopped: number; of_these_job_right: number }
     text_model_check: { unsure_messages_it_would_send: number }
   }
   dev_check: {

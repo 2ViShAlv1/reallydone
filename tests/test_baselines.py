@@ -11,8 +11,9 @@ from eval.baselines import (
     tool_check,
     train_text_model,
 )
+from eval.company import Conversation
 from reallydone.llm import LLMError
-from reallydone.models import Conversation, Message, ToolEvent
+from reallydone.models import Message, ToolEvent
 
 CANCEL = {"reservation_id": "A"}
 

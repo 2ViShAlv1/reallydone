@@ -1,8 +1,9 @@
 import pytest
 
+from eval.company import Conversation
 from eval.labels import CONVERSATIONS_FILE, LABELS_FILE, load_conversations, load_labels
 from eval.read_dev_chats import DEMO_CHATS, as_table, pick_chats, split_at_draft
-from reallydone.models import Conversation, Extraction, Message, RequestItem
+from reallydone.models import Extraction, Message, RequestItem
 
 
 def chat(*texts):

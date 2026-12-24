@@ -4,7 +4,7 @@ from collections import Counter, defaultdict
 import pytest
 from pydantic import ValidationError
 
-from reallydone.models import Conversation
+from eval.company import Conversation
 from scripts.prepare_data import (
     CONVERSATIONS_FILE,
     LABELS_FILE,

@@ -25,6 +25,11 @@ export function Limits() {
           <li>Mistakes that leave no trace in the records.</li>
           <li>A misunderstanding, if the customer agreed to the wrong thing.</li>
           <li>Gift card balances, because the returned records do not show them.</li>
+          <li>A wrong refund amount in a message about a cancelled booking or order.</li>
+          <li>
+            A false message, if someone tricks the language model into reporting nothing at all and
+            nothing was changed in the system.
+          </li>
         </Section>
 
         <Section title="What happens when it is wrong">
@@ -56,7 +61,16 @@ export function Limits() {
             English only.
           </li>
           <li>Two older AI models, and two kinds of company: an airline and a shop.</li>
-          <li>Researchers have reported that some of the benchmark’s tasks are faulty.</li>
+          <li>
+            Researchers have reported flaws in the benchmark itself (
+            <a
+              href="https://arxiv.org/abs/2603.03116"
+              className="text-accent underline underline-offset-2"
+            >
+              arXiv 2603.03116
+            </a>
+            ).
+          </li>
           <li>No real company has used ReallyDone yet.</li>
         </Section>
 
@@ -69,8 +83,8 @@ export function Limits() {
               1 is perfect.
             </p>
             <p>
-              Of {dev.unsure_and_stopped} unsure development messages, {dev.of_these_job_right} were
-              about a job done right. A stronger model that reads the wording would have sent{' '}
+              Of {dev.unsure_and_stopped} unsure messages in {dev.chats_read} development chats,{' '}
+              {dev.of_these_job_right} were about a job done right. A stronger model that reads the wording would have sent{' '}
               {textModel.unsure_messages_it_would_send} of them. So the score is switched off, and
               people decide.
             </p>

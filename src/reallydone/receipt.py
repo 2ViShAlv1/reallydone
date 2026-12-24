@@ -3,8 +3,8 @@
 import hashlib
 from typing import Any
 
+from reallydone.config import Config, FieldLabel
 from reallydone.models import Fact, MatchItem, Receipt, ReceiptLine
-from reallydone.policy import load_policy
 
 
 def make_receipt(conversation_id: str, draft: str, items: list[tuple[str, MatchItem]]) -> Receipt:
@@ -26,11 +26,10 @@ def make_receipt(conversation_id: str, draft: str, items: list[tuple[str, MatchI
     )
 
 
-def change_text(fact: Fact) -> str:
-    """One change in words, for example "checked bags: 0 -> 3"."""
-    field = load_policy().fact_fields.get(fact.field)
-    name = field.name if field else fact.field.replace("_", " ")
-    show = field.show if field else []
+def change_text(fact: Fact, config: Config) -> str:
+    """One change in words, for example "seats: 5 -> 8"."""
+    label = config.fields.get(fact.field) or FieldLabel(name=fact.field.replace("_", " "))
+    name, show = label.name, label.show
     before, after = fact.before, fact.after
     if isinstance(before, list) and isinstance(after, list):
         added = [entry for entry in after if entry not in before]

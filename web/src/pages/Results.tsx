@@ -66,8 +66,8 @@ export function Results() {
         <p>
           We have not measured that yet. The test on chats it has never seen comes next, and its
           result will be shown here, good or bad. A first look at development chats is on the page{' '}
-          <a href="#/how" className="text-accent underline underline-offset-2">
-            How it works
+          <a href="#/limits" className="text-accent underline underline-offset-2">
+            Limits
           </a>
           .
         </p>

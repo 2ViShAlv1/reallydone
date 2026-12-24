@@ -18,8 +18,8 @@ export function HowItWorks() {
       <div className="mt-12 grid gap-10 md:grid-cols-2">
         <Section title="The three answers">
           <p>
-            <strong>Send:</strong> every request and every claim fits a real change. The message goes
-            out with a receipt.
+            <strong>Send:</strong> we found no problem. If the message says that something was done,
+            it goes out with a receipt. If it claims no change, it goes out without one.
           </p>
           <p>
             <strong>Hold for the agent:</strong> something is missing, wrong or untrue. The agent
@@ -94,7 +94,7 @@ const READERS = [
   { from: 'Message to the customer', by: 'Language model', gives: 'what is claimed' },
   { from: 'Log and records', by: 'Code', gives: 'what really changed' },
 ]
-const OUTCOMES = ['Send, with a receipt', 'Hold for the agent', 'Hold for a person']
+const OUTCOMES = ['Send', 'Hold for the agent', 'Hold for a person']
 
 function Diagram() {
   const box = 'rounded-md border border-line bg-surface p-3'

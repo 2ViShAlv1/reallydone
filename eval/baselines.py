@@ -11,9 +11,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline, make_pipeline
 
+from eval.company import Conversation
 from reallydone.extract import inert
 from reallydone.llm import LLMClient, LLMError
-from reallydone.models import Conversation, StrictModel
+from reallydone.models import StrictModel
 from scripts.prepare_data import WRITE_TOOLS
 
 

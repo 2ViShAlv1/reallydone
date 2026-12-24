@@ -2,6 +2,7 @@
 
 import pytest
 
+from eval.company import CONFIG
 from reallydone.matcher import build_world, group_changes, match
 from reallydone.models import ClaimItem, Extraction, Fact, RequestItem, ToolEvent
 
@@ -68,7 +69,7 @@ def say(action="update_baggage", entity="ABC123", **params):
 def run(requests, facts, claims=()):
     numbered = [r.model_copy(update={"id": f"r{i}"}) for i, r in enumerate(requests, start=1)]
     extraction = Extraction(status="ok", requests=numbered, claims=list(claims), problems=[])
-    return match(extraction, list(facts), build_world(RECORDS, [CATALOGUE]))
+    return match(extraction, list(facts), build_world(RECORDS, [CATALOGUE], CONFIG))
 
 
 def statuses(*args, **kwargs):
@@ -167,7 +168,7 @@ def test_two_updates_of_one_booking_are_compared_with_the_end_result():
 
 
 def test_a_change_that_was_undone_is_not_a_change():
-    assert group_changes([fact(), fact(before=3, after=0, index=9)]) == []
+    assert group_changes([fact(), fact(before=3, after=0, index=9)], CONFIG) == []
 
 
 def test_two_certificates_are_two_changes():
@@ -176,7 +177,7 @@ def test_two_certificates_are_two_changes():
         for i in (5, 7)
     ]
     assert statuses([ask("send_certificate", None, amount="$100")], sent[:1]) == ["DONE"]
-    assert len(group_changes(sent)) == 2
+    assert len(group_changes(sent, CONFIG)) == 2
 
 
 def test_a_request_without_id_takes_the_change_that_fits():

@@ -1,4 +1,4 @@
-# Known problems in the tau-bench test system. The fact reader uses the first two sections.
+# Known problems in the tau-bench test system. The fact reader uses both sections.
 
 # The upgrade tool charges the fare but never updates this field in the record.
 # So the proof is a successful call PLUS a new entry in `proof`. A call alone is not enough:
@@ -13,8 +13,7 @@ stale_fields:
 compare_only:
   flights: [flight_number, date]
 
-# Limits to be open about. Not used by code.
-notes:
-  - Gift card balances change, but the returned order or booking does not show it. Out of scope.
-  - A cabin change with no price difference leaves no payment, so it gives no fact.
-  - Return and exchange only reach "requested". The data never shows the goods or money moving.
+# Limits to be open about:
+# - Gift card balances change, but the returned order or booking does not show it. Out of scope.
+# - A cabin change with no price difference leaves no payment, so it gives no fact.
+# - Return and exchange only reach "requested". The data never shows the goods or money moving.

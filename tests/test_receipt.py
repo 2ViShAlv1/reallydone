@@ -2,9 +2,8 @@
 
 import pytest
 
-from reallydone.facts import load_rules
+from eval.company import CONFIG
 from reallydone.models import Fact
-from reallydone.policy import load_policy
 from reallydone.receipt import change_text
 
 
@@ -18,7 +17,8 @@ def text(field, before, after):
             after=after,
             event_index=1,
             evidence="record",
-        )
+        ),
+        CONFIG,
     )
 
 
@@ -51,8 +51,7 @@ def test_change_text(field, before, after, expected):
 
 
 def test_every_field_of_every_action_has_a_name():
-    rules = [rule for tool_rules in load_rules()[0].values() for rule in tool_rules]
-    known = {field for rule in rules for field in rule.fields + rule.side_effects}
+    known = {field for rule in CONFIG.actions.values() for field in rule.fields + rule.side_effects}
     # These appear only when a new booking is made, and their plain names are clear enough.
     plain = {"user_id", "origin", "destination", "flight_type", "insurance", "created_at"}
-    assert known - plain == set(load_policy().fact_fields)
+    assert known - plain == set(CONFIG.fields)

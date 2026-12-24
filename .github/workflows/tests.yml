@@ -1,0 +1,27 @@
+# Lint and tests on every push. No API key is needed or used: every LLM answer in the tests is
+# written by hand, and the tests that need the tau-bench data are skipped.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+      # The package must also work outside this folder, with only the files that are in it.
+      - run: uv build --wheel
+      - run: uv run --isolated --no-project --with dist/*.whl python examples/saas_subscription/run.py

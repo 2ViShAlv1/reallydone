@@ -1,0 +1,26 @@
+# What a config does not say itself comes from here.
+
+# When to send, hold or escalate. The first rule that matches wins. No match means ESCALATE.
+# The situations are explained in gate.py. Code refuses a config that sends a message in any
+# situation other than the two marked "may send".
+rules:
+  - {when: not_readable, then: ESCALATE}
+  - {when: unrequested_change, then: ESCALATE}  # undoing a change needs a human
+  - {when: false_or_missing, then: HOLD_FIX}
+  - {when: unsure, then: ESCALATE}
+  - {when: nothing_claimed, then: SEND}  # may send: there is nothing to check
+  - {when: all_done, then: SEND}  # may send: with a receipt
+
+# When true, a message that is only "unsure" goes out if its risk score is below the limit of the
+# risk_model. It never helps a message with any other problem.
+use_risk_score: false
+
+# Params that may stay unclear without stopping the message. The receipt names them.
+may_stay_unclear: []
+
+# A refusal that the draft does not mention gives a note and never stops the message, because the
+# agent already told the customer in the chat. On 30 development chats, holding for it stopped
+# good messages and fitted the label mostly by chance.
+# A draft mentions a refusal if one sentence has a word for the action and one of these.
+refusal_words: [not, cannot, unable, "can't", "couldn't", "won't", "isn't", "wasn't",
+                "aren't", "weren't", "don't", "doesn't", unfortunately, however, impossible]

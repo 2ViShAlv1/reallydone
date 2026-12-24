@@ -13,10 +13,13 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from reallydone.facts import InitialRecords, load_initial_records, read_facts, same_value
-from reallydone.models import Conversation, Fact
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
+
+from eval.company import CONFIG, Conversation, load_initial_records  # noqa: E402
+from reallydone.facts import InitialRecords, read_facts, same_value  # noqa: E402
+from reallydone.models import Fact  # noqa: E402
+
 CONVERSATIONS_FILE = ROOT / "data" / "processed" / "conversations.jsonl"
 RESULT_FILE = ROOT / "results" / "fact_reader.json"
 LOOKUPS = {
@@ -44,7 +47,7 @@ def later_lookups(
         fields = sorted(expected.keys() | shown.keys())
         yield (
             event.index,
-            [f for f in fields if not same_value(f, expected.get(f), shown.get(f))],
+            [f for f in fields if not same_value(f, expected.get(f), shown.get(f), CONFIG)],
         )
 
 
@@ -57,7 +60,7 @@ def main() -> int:
     with CONVERSATIONS_FILE.open(encoding="utf-8") as file:
         for line in file:
             chat = Conversation.model_validate_json(line)
-            facts = read_facts(chat, records[chat.domain])
+            facts = read_facts(chat, records[chat.domain], CONFIG)
             totals["chats"] += 1
             totals["chats_with_a_change"] += any(f.evidence != "unreadable" for f in facts)
             totals["chats_with_unreadable_record"] += any(f.evidence == "unreadable" for f in facts)

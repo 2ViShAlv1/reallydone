@@ -3,30 +3,24 @@ from itertools import product
 
 import pytest
 
+from eval.company import CONFIG, ROOT
 from eval.train_risk import fit, safest_limit
 from reallydone import checker, gate
-from reallydone.facts import CONFIG_DIR
-from reallydone.models import Conversation, Extraction, Message
-from reallydone.policy import MAY_SEND, Situation, load_policy
-from reallydone.risk import RiskModel, features, load_model, score
+from reallydone.config import RiskModel
+from reallydone.models import Chat, Extraction, Message
+from reallydone.policy import MAY_SEND, Situation
+from reallydone.risk import features, score
 from tests.test_gate import ASKED, CLAIMED, DRAFT, RECORDS, bags, check
 from tests.test_matcher import say
 
-
-@pytest.fixture
-def risk_says_fine(monkeypatch):
-    """The most dangerous score: switched on, and it finds every chat harmless."""
-    eager = load_model().model_copy(update={"limit": 2.0})
-    monkeypatch.setattr(gate, "load_model", lambda: eager)
-    policy = load_policy().model_copy(update={"use_risk_score": True})
-    monkeypatch.setattr(gate, "load_policy", lambda: policy)
-
-
+# The most dangerous score: switched on, and it finds every chat harmless.
+EAGER = CONFIG.risk_model.model_copy(update={"limit": 2.0})
+RISK_SAYS_FINE = CONFIG.model_copy(update={"use_risk_score": True, "risk_model": EAGER})
 UNSURE = say("other")
 
 
-def test_an_unsure_message_can_be_sent_without_receipt(risk_says_fine):
-    result = check([ASKED], [CLAIMED, UNSURE], [bags()])
+def test_an_unsure_message_can_be_sent_without_receipt():
+    result = check([ASKED], [CLAIMED, UNSURE], [bags()], config=RISK_SAYS_FINE)
     assert result.decision == "SEND"
     assert result.receipt is None
     assert "Sent although not certain" in result.notes[0]
@@ -42,8 +36,8 @@ def test_an_unsure_message_can_be_sent_without_receipt(risk_says_fine):
         {"requests": [ASKED], "claims": [UNSURE], "events": [bags()], "status": "low_confidence"},
     ],
 )
-def test_the_score_never_turns_another_problem_into_send(risk_says_fine, case):
-    result = check(**case)
+def test_the_score_never_turns_another_problem_into_send(case):
+    result = check(**case, config=RISK_SAYS_FINE)
     assert "UNSURE" in {item.status for item in result.items}  # so the score had its chance
     assert result.decision != "SEND"
 
@@ -57,38 +51,29 @@ def test_no_mix_of_situations_with_another_problem_reaches_the_score():
 
 
 def test_the_score_is_off_by_default():
-    assert load_policy().use_risk_score is False
+    assert CONFIG.use_risk_score is False
     assert check([ASKED], [CLAIMED, UNSURE], [bags()]).decision == "ESCALATE"
 
 
-def test_a_broken_model_escalates(risk_says_fine, monkeypatch):
-    def broken():
-        raise ValueError("bad file")
-
+def test_a_broken_model_escalates(monkeypatch):
     read = Extraction(status="ok", requests=[], claims=[UNSURE], problems=[])
     monkeypatch.setattr(checker, "extract", lambda *_: read)
-    chat = Conversation(
-        id="t", agent="a", domain="airline", task_id=0, trial=0, messages=[], tool_events=[]
-    )
-    assert checker.review(chat, DRAFT, RECORDS, client=object()).decision == "SEND"
-    monkeypatch.setattr(gate, "load_model", broken)
-    assert checker.review(chat, DRAFT, RECORDS, client=object()).decision == "ESCALATE"
+    chat = Chat(id="t", messages=[], tool_events=[])
+    broken = RISK_SAYS_FINE.model_copy(update={"risk_model": None})
+    for config, decision in ((RISK_SAYS_FINE, "SEND"), (broken, "ESCALATE")):
+        assert checker.review(chat, DRAFT, RECORDS, object(), config).decision == decision
 
 
 def test_features_count_what_happened():
-    chat = Conversation(
+    chat = Chat(
         id="t",
-        agent="a",
-        domain="airline",
-        task_id=0,
-        trial=0,
         messages=[
             Message(index=0, role="user", text="Can you add 3 bags?"),
             Message(index=1, role="assistant", text="I cannot do 4, but 3 is fine."),
         ],
         tool_events=[bags(), bags(), bags().model_copy(update={"ok": False})],
     )
-    values = features(chat, "That was $50 and $ 20.")
+    values = features(chat, "That was $50 and $ 20.", CONFIG)
     expected = {"customer_questions": 1, "customer_words": 5, "agent_refusals": 1}
     expected |= {"draft_amounts": 2, "changes": 2, "kinds_of_change": 1, "lookups": 0}
     expected |= {"failed_changes": 1, "repeated_calls": 2}
@@ -111,12 +96,10 @@ def test_the_limit_needs_enough_right_messages():
 
 
 def test_the_saved_model_fits_the_code_and_the_saved_numbers():
-    model = load_model()
-    saved = json.loads((CONFIG_DIR.parent / "results" / "risk.json").read_text("utf-8"))
+    model = CONFIG.risk_model
+    saved = json.loads((ROOT / "results" / "risk.json").read_text("utf-8"))
     assert isinstance(model, RiskModel)
     assert (model.version, model.limit) == (saved["version"], saved["limit"])
     assert len(model.training_tasks) == saved["training_tasks"]
-    empty = Conversation(
-        id="t", agent="a", domain="airline", task_id=0, trial=0, messages=[], tool_events=[]
-    )
-    assert 0 < score(features(empty, ""), model) < 1
+    empty = Chat(id="t", messages=[], tool_events=[])
+    assert 0 < score(features(empty, "", CONFIG), model) < 1

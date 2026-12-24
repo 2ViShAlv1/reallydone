@@ -14,11 +14,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
 
+from eval.company import CACHE_DIR, CONFIG, Conversation  # noqa: E402
 from eval.labels import load_conversations, load_labels  # noqa: E402
 from eval.problem_size import says_done  # noqa: E402
 from reallydone.extract import extract  # noqa: E402
 from reallydone.llm import LLMClient, LLMError, load_settings  # noqa: E402
-from reallydone.models import Conversation, Extraction, Message  # noqa: E402
+from reallydone.models import Extraction, Message  # noqa: E402
 
 REPORT_FILE = ROOT / "data" / "cache" / "dev_extractions.md"
 DEMO_CHATS = ["gpt-4o-airline-5-0", "gpt-4o-airline-5-1"]
@@ -83,7 +84,7 @@ def as_table(result: Extraction) -> str:
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # chats hold characters the Windows console lacks
     try:
-        client = LLMClient(load_settings())
+        client = LLMClient(load_settings(), CACHE_DIR)
     except LLMError as error:
         print(error)
         return 1
@@ -92,7 +93,7 @@ def main() -> int:
     statuses: list[str] = []
     for chat in pick_chats(load_conversations(), splits):
         before, draft = split_at_draft(chat)
-        result = extract(before, draft.text, client)
+        result = extract(before, draft.text, client, CONFIG)
         statuses.append(result.status)
         section = f"## {chat.id}: {result.status}\n\n{as_table(result)}\n"
         print(section, flush=True)

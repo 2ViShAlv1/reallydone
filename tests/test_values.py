@@ -2,6 +2,7 @@
 
 import pytest
 
+from eval.company import CONFIG
 from reallydone import values
 
 CUSTOMER = {
@@ -81,8 +82,7 @@ def test_another_year_or_day_is_another_date():
     ],
 )
 def test_cabin(text, actual, expected):
-    choices = ("basic_economy", "economy", "business")
-    assert values.same_choice(text, actual, choices) is expected
+    assert values.same_choice(text, actual, CONFIG.params["cabin"].choices) is expected
 
 
 @pytest.mark.parametrize(
@@ -96,7 +96,7 @@ def test_cabin(text, actual, expected):
     ],
 )
 def test_airports(text, actual, expected):
-    assert values.same_airport(text, actual) is expected
+    assert values.same_place(text, actual, CONFIG.params["origin"].names) is expected
 
 
 @pytest.mark.parametrize(
@@ -111,7 +111,7 @@ def test_airports(text, actual, expected):
     ],
 )
 def test_flights(text, expected):
-    assert values.same_flight(text, FLIGHTS) is expected
+    assert values.same_dated_code(text, FLIGHTS, CONFIG.params["flights"]) is expected
 
 
 @pytest.mark.parametrize(
@@ -125,13 +125,13 @@ def test_flights(text, expected):
     ],
 )
 def test_passengers(text, expected):
-    assert values.same_passenger(text, OMAR, CUSTOMER) is expected
+    assert values.same_person(text, OMAR, CUSTOMER) is expected
 
 
 def test_myself_is_the_owner_of_the_booking():
     mia = [{"first_name": "Mia", "last_name": "Li", "dob": "1990-04-05"}]
-    assert values.same_passenger("myself", mia, CUSTOMER) is True
-    assert values.same_passenger("myself", OMAR, CUSTOMER) is False
+    assert values.same_person("myself", mia, CUSTOMER) is True
+    assert values.same_person("myself", OMAR, CUSTOMER) is False
 
 
 @pytest.mark.parametrize(
@@ -172,7 +172,8 @@ def test_addresses(text, expected):
     ],
 )
 def test_payment_methods(text, used, expected):
-    assert values.same_payment(text, used, CUSTOMER, "gift_card_7091239") is expected
+    original = "gift_card_7091239"
+    assert values.same_payment(text, used, CUSTOMER, original, CONFIG.payments) is expected
 
 
 @pytest.mark.parametrize(
@@ -186,13 +187,13 @@ def test_payment_methods(text, used, expected):
     ],
 )
 def test_item_descriptions(text, expected):
-    assert values.fits_options(text, KEYBOARD, KEYBOARDS) is expected
+    assert values.fits_options(text, KEYBOARD, KEYBOARDS, CONFIG.items) is expected
 
 
 def test_the_s_in_a_short_form_is_not_size_s():
     sizes = [{"size": "S"}, {"size": "M"}]
-    assert values.fits_options("it's nice", {"size": "M"}, sizes) is None
-    assert values.fits_options("medium", {"size": "M"}, sizes) is True
+    assert values.fits_options("it's nice", {"size": "M"}, sizes, CONFIG.items) is None
+    assert values.fits_options("medium", {"size": "M"}, sizes, CONFIG.items) is True
 
 
 @pytest.mark.parametrize(
@@ -207,4 +208,5 @@ def test_the_s_in_a_short_form_is_not_size_s():
     ],
 )
 def test_items_in_an_order(text, expected):
-    assert [item["item_id"] for item in values.described_items(text, ORDER)] == expected
+    found = values.described_items(text, ORDER, CONFIG.items)
+    assert [item["item_id"] for item in found] == expected

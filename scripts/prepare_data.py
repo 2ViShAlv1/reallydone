@@ -17,9 +17,12 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from reallydone.models import Conversation, Message, ToolEvent
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tests
+
+from eval.company import Conversation  # noqa: E402
+from reallydone.models import Message, ToolEvent  # noqa: E402
+
 RAW_DIR = ROOT / "data" / "raw" / "historical_trajectories"
 CONVERSATIONS_FILE = ROOT / "data" / "processed" / "conversations.jsonl"
 LABELS_FILE = ROOT / "data" / "labels" / "labels.jsonl"

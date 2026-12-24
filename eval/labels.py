@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from reallydone.models import Conversation
+from eval.company import Conversation
 from scripts.prepare_data import WRITE_TOOLS
 
 ROOT = Path(__file__).resolve().parents[1]

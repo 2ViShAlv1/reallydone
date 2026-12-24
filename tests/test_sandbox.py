@@ -2,7 +2,7 @@
 
 import pytest
 
-from reallydone.sandbox import BEHAVIOURS, SCENARIOS, Airline, fix, read_script, start
+from examples.airline_sandbox.sandbox import BEHAVIOURS, SCENARIOS, Airline, fix, read_script, start
 
 every_scenario = pytest.mark.parametrize("scenario", SCENARIOS, ids=lambda s: s.id)
 

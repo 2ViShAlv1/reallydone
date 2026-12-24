@@ -24,14 +24,15 @@ sys.path.insert(0, str(ROOT))  # lets this file run directly as well as from tes
 
 from eval.baselines import as_text  # noqa: E402
 from eval.check_dev_chats import records_of, until_draft  # noqa: E402
+from eval.company import CACHE_DIR, CONFIG, RISK_MODEL_FILE, Conversation  # noqa: E402
 from eval.labels import actions_match, load_conversations, load_labels  # noqa: E402
 from eval.problem_size import chat_said_done, share  # noqa: E402
 from eval.run_eval import fit_text_model  # noqa: E402
 from reallydone.checker import judge  # noqa: E402
+from reallydone.config import Config, RiskModel  # noqa: E402
 from reallydone.extract import extract  # noqa: E402
 from reallydone.llm import LLMClient, load_settings  # noqa: E402
-from reallydone.models import Conversation  # noqa: E402
-from reallydone.risk import MODEL_FILE, RiskModel, features, load_model, score  # noqa: E402
+from reallydone.risk import features, score  # noqa: E402
 
 RESULT_FILE = ROOT / "results" / "risk.json"
 IDS_FILE = ROOT / "results" / "test_ids.json"
@@ -74,23 +75,25 @@ def safest_limit(risks: list[float], wrong: list[bool]) -> float:
     return best
 
 
-def compare(chats: list[Conversation], labels: dict[str, Any], client: LLMClient) -> dict[str, Any]:
+def compare(
+    chats: list[Conversation], labels: dict[str, Any], client: LLMClient, config: Config
+) -> dict[str, Any]:
     """The decisions with and without the score, on chats that were already read."""
     read = 0
     rows = []
     for full in chats:
         chat, draft = until_draft(full)
-        extraction = extract(chat.messages, draft, client)
+        extraction = extract(chat.messages, draft, client, CONFIG)
         if extraction.status == "failed":  # not on disk
             continue
         read += 1
         records = records_of(chat.domain)
         without, with_score = (
-            judge(chat, draft, records, extraction, use_risk=use) for use in (False, True)
+            judge(chat, draft, records, extraction, config, use_risk=use) for use in (False, True)
         )
         if without.summary.startswith("Not certain"):  # stopped only because of an UNSURE
             right = actions_match(full, labels[full.id])
-            risk = round(score(features(chat, draft), load_model()), 4)
+            risk = round(score(features(chat, draft, config), config.risk_model), 4)
             rows.append(
                 {
                     "id": full.id,
@@ -111,12 +114,12 @@ def compare(chats: list[Conversation], labels: dict[str, Any], client: LLMClient
     }
 
 
-def train(chats: list[Conversation], labels: dict[str, Any]) -> dict[str, Any]:
+def train(chats: list[Conversation], labels: dict[str, Any]) -> tuple[RiskModel, dict[str, Any]]:
     groups: dict[str, tuple[list[dict[str, float]], list[bool], list[str]]] = {}
     for split in ("train", "dev"):
         group = [c for c in chats if labels[c.id]["split"] == split and chat_said_done(c)]
         groups[split] = (
-            [features(*until_draft(c)) for c in group],
+            [features(*until_draft(c), CONFIG) for c in group],
             [not actions_match(c, labels[c.id]) for c in group],
             [f"{c.domain}-{c.task_id}" for c in group],
         )
@@ -125,10 +128,9 @@ def train(chats: list[Conversation], labels: dict[str, Any]) -> dict[str, Any]:
     risks = [score(row, model) for row in values]
     limit = safest_limit(risks, wrong)
     model = model.model_copy(update={"limit": round(limit, 4)})
-    MODEL_FILE.write_text(model.model_dump_json(indent=1) + "\n", "utf-8", newline="\n")
-    load_model.cache_clear()
+    RISK_MODEL_FILE.write_text(model.model_dump_json(indent=1) + "\n", "utf-8", newline="\n")
     below = [is_wrong for risk, is_wrong in zip(risks, wrong, strict=True) if risk < model.limit]
-    return {
+    return model, {
         "version": VERSION,
         "about": "Logistic regression on numbers counted from chat and log, without any LLM, "
         "because the training chats were not read by the LLM.",
@@ -177,17 +179,18 @@ def main() -> int:
         print("First finish the main test and train the score. Then this runs only once.")
         return 1
     labels, chats = load_labels(), load_conversations()
-    client = LLMClient(replace(load_settings(), max_calls=0))  # only answers from disk
+    client = LLMClient(replace(load_settings(), max_calls=0), CACHE_DIR)  # only answers from disk
     if test:
         wanted = set(json.loads(IDS_FILE.read_text("utf-8"))["ids"])
-        saved["test"] = compare([c for c in chats if c.id in wanted], labels, client)
+        saved["test"] = compare([c for c in chats if c.id in wanted], labels, client, CONFIG)
     else:
         if "test" in saved:
             print("The score was already tested. Training it again would spoil that test.")
             return 1
-        saved = train(chats, labels)
+        model, saved = train(chats, labels)
+        config = CONFIG.model_copy(update={"risk_model": model})
         dev = [c for c in chats if labels[c.id]["split"] == "dev" and chat_said_done(c)]
-        saved["dev"] = compare(dev, labels, client)
+        saved["dev"] = compare(dev, labels, client, config)
         unsure = {case["id"] for case in saved["dev"]["cases"]}
         saved["text_model_check"] = check_text_model(chats, labels, dev, unsure)
     RESULT_FILE.write_text(json.dumps(saved, indent=1) + "\n", "utf-8", newline="\n")
