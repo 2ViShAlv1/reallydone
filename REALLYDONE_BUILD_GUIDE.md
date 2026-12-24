@@ -4,6 +4,10 @@
 **Written:** 22 December 2026
 **Hackathons:** FRONTIER//26 (SHIP), SLAY HACKS 2026, ForgeHacks December 2026 (AI + Cybersecurity)
 
+> **Note, 25 December 2026.** This is the original plan, kept as it was written. One rule changed
+> later: from 22 December on, Claude Code ran the Git commands on Vishal's instructions. Where this
+> guide says that only Vishal commits, the "Use of AI" part of the [README](README.md) is right.
+
 ---
 
 ## How to use this guide

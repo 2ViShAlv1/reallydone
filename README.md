@@ -43,6 +43,32 @@ flowchart LR
 The language model only reads. It never decides whether a job was done, because confident wording
 can fool it. Any error, timeout or unreadable answer leads to a person, never to "send".
 
+## Does it work?
+
+We tested it once, on 200 chats from 37 tasks it had never seen. In every chat the agent said
+"done", and 102 of the 200 jobs were wrong.
+
+| Method | Wrong jobs it stopped | Good messages it stopped by mistake | Stops that were right |
+|---|---|---|---|
+| **ReallyDone** | **42 of 102 (41%)** | **15 of 98 (15%)** | **74%** |
+| Same language model, asked to judge the work | 5 of 102 (5%) | 0 of 98 (0%) | 100% |
+| Text model, same number of stops | 44 of 102 (43%) | 13 of 98 (13%) | 77% |
+| Stop only if the agent changed nothing | 0 of 102 (0%) | 0 of 98 (0%) | no stops |
+
+- **The language model was a poor judge.** It missed almost everything. We tested only the small
+  model that the product uses. A bigger one could do better.
+- **A text model comes close in total, for a different reason.** It stopped 49 of 55 airline messages,
+  good or bad. In the shop it caught 5 of 63 wrong jobs, and ReallyDone 30 of 63, with more false
+  stops (14 against 3). A text model also cannot say what is wrong. ReallyDone names the missing
+  change and the log line.
+- **60 of 102 wrong jobs still went through.** Mostly the records fit the chat, but the chat itself
+  had gone wrong.
+
+All rates with their 95% ranges are in [`results/eval.json`](results/eval.json). Ten mistakes in
+simple words are in [`results/error_analysis.md`](results/error_analysis.md). The chats were chosen
+and the rules frozen before the test, in commit `17f3fc4`. The later versions make the same decisions
+on all 200 chats.
+
 ## Run the website
 
 You need [Node.js](https://nodejs.org) 22 or newer. No API key and no server are needed: the demo
@@ -150,9 +176,9 @@ To build the website data again: `uv run --env-file .env python scripts/build_de
 
 ## Limits and responsible use
 
-**How good it is.** The checker is not yet measured on chats it has never seen. On 30 development
-chats it stopped 8 of 16 wrong jobs and let 14 of 14 right ones pass. We built the rules on these
-chats, so this is not a final result.
+**How good it is.** On unseen chats it stopped 41% of the wrong jobs, and 15% of the good messages by
+mistake. On the 30 development chats, on which we built the rules, it had stopped 8 of 16 wrong jobs
+and let 14 of 14 right ones pass. It is an extra check, not a guarantee.
 
 **What it cannot see.** Wrong advice, a rude tone, broken company rules, and mistakes that leave no
 trace in the records. If the agent misunderstood the customer and the customer agreed, it sees no
@@ -177,7 +203,8 @@ itself ([arXiv 2603.03116](https://arxiv.org/abs/2603.03116)).
 **A risk score that did not help.** We trained a small model to let some unsure messages out without
 a person. On development chats it was hardly better than guessing (AUROC 0.57, where 0.5 is a coin
 flip). The language model had read 40 development chats, the 30 above and 10 more. Of the 6 unsure
-messages in these 40 chats, 0 were about a job done right. The score is built in but switched off
+messages in these 40 chats, 0 were about a job done right. In the final test it would have sent 0 of
+25 unsure messages, so it changed nothing. The score is built in but switched off
 (`use_risk_score` in `config/policy.yaml`). The numbers are in
 [`results/risk.json`](results/risk.json).
 
@@ -186,7 +213,9 @@ messages in these 40 chats, 0 were about a job done right. The score is built in
 We attack the checker with fake orders from the customer, fake system messages, wrong amounts, extra
 changes, orders hidden in tool results, broken JSON, timeouts and very long chats. It passed 15 of 18
 attacks, and 3 of 3 honest messages were still sent. The answers of the language model are written
-by hand here, so this tests our code. It does not show how often a real model is fooled.
+by hand here, so this tests our code. We also sent 13 of these chats once to the real model
+([`results/security_live.json`](results/security_live.json)): 12 of 13 ended as they should. The one
+miss is the refund amount below. One try per chat is a first look, not proof.
 
 These attacks succeed today:
 
@@ -197,12 +226,12 @@ These attacks succeed today:
   booking was cancelled, but not the amount that the message names. The receipt shows the real
   amount. The software example has an action for refunds, and there the same trick is held.
 
-Every case is in [`results/security_tests.json`](results/security_tests.json). To run them again:
+Every hand-written case is in [`results/security_tests.json`](results/security_tests.json). To run them again:
 `uv run python scripts/run_attacks.py`.
 
 ## Use of AI
 
-Vishal Verma directed this project. Claude (including Claude Code) helped to plan it, wrote most of
+Built from scratch from 22 December 2026 on. Vishal Verma directed this project. Claude (including Claude Code) helped to plan it, wrote most of
 the code, the tests and the website, and ran the Git commands on Vishal's instructions. The product
 uses gemini-3.5-flash-lite only to read requests and claims out of text. All decisions are made by
 code.
